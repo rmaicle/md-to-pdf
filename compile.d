@@ -1,0 +1,189 @@
+module compile;
+
+import std.algorithm : canFind;
+import std.datetime.stopwatch : AutoStart, StopWatch;
+import std.exception : enforce;
+import std.file : exists, readText, remove;
+import std.parallelism : parallel;
+import std.path : baseName, buildNormalizedPath, buildPath, dirName, setExtension, stripExtension;
+import std.process : Config, environment, execute, spawnProcess, wait;
+import std.regex : matchFirst, regex;
+import std.stdio : stderr, stdin, stdout, writefln, writeln;
+
+import cli : Options, formatDuration;
+import preprocess : readListEntries;
+
+immutable string PANDA_LUA = "/usr/local/bin/panda.lua";
+
+immutable string[] MD_EXTENSIONS = [
+    "-f", "markdown+alerts",
+    "-f", "markdown+blank_before_blockquote",
+    "-f", "markdown+blank_before_header",
+    "-f", "markdown+escaped_line_breaks",
+    "-f", "markdown+fancy_lists",
+    "-f", "markdown+fenced_code_blocks",
+    "-f", "markdown+footnotes",
+    "-f", "markdown+grid_tables",
+    "-f", "markdown+header_attributes",
+    "-f", "markdown+implicit_figures",
+    "-f", "markdown+inline_code_attributes",
+    "-f", "markdown+multiline_tables",
+    "-f", "markdown+line_blocks",
+    "-f", "markdown+link_attributes",
+    "-f", "markdown+pipe_tables",
+    "-f", "markdown+raw_attribute",
+    "-f", "markdown+raw_tex",
+    "-f", "markdown+space_in_atx_header",
+    "-f", "markdown+table_captions"
+];
+
+bool needsLatexRerun(string logPath) {
+    if (!exists(logPath)) return false;
+    string logContent = readText(logPath);
+    return logContent.canFind("Rerun to get cross-references right") ||
+           logContent.canFind("Label(s) may have changed") ||
+           logContent.canFind("Rerun to get outlines right");
+}
+
+void runBuildPipeline(
+    string program,
+    string inputDir,
+    string mdListPath,
+    string tplPath,
+    string outTexPath,
+    string outPdfPath,
+    const ref Options opt
+) {
+    string[] sourceFiles, fmFiles, bmFiles;
+    auto fmRegex = regex(`^fm_[a-z]_`);
+    auto bmRegex = regex(`^bm_[a-z]_`);
+
+    foreach (rel; readListEntries(mdListPath)) {
+        string absMd = buildNormalizedPath(buildPath(inputDir, rel));
+        enforce(exists(absMd), "Markdown source file not found: " ~ absMd);
+
+        string bname = baseName(absMd);
+        if (bname.matchFirst(fmRegex)) {
+            if (!opt.noFrontmatter) fmFiles ~= absMd;
+        } else if (bname.matchFirst(bmRegex)) {
+            if (!opt.noBackmatter) bmFiles ~= absMd;
+        } else {
+            sourceFiles ~= absMd;
+        }
+    }
+
+    enforce(sourceFiles.length > 0 || fmFiles.length > 0 || bmFiles.length > 0,
+            "No active markdown files found in " ~ mdListPath);
+
+    string[] pOpts = [
+        "--top-level-division=chapter",
+        "--number-sections",
+        "--metadata=fontsize:" ~ opt.fontSize,
+        "--toc-depth=" ~ opt.tocDepth,
+        "--syntax-highlighting=idiomatic"
+    ];
+    if (exists(PANDA_LUA))      pOpts ~= "--lua-filter=" ~ PANDA_LUA;
+    if (opt.paperSize.length)   pOpts ~= "--metadata=papersize:" ~ opt.paperSize;
+    if (opt.draft)              pOpts ~= "--metadata=is_draft=true";
+    if (opt.manuscript)         pOpts ~= "--metadata=is_ms=true";
+    if (opt.showFrame)          pOpts ~= "--metadata=show_frame=true";
+    if (!opt.noCopyright)       pOpts ~= "--metadata=with_copyright:true";
+    if (!opt.noToc)             pOpts ~= "--table-of-contents";
+    if (!opt.noLof)             pOpts ~= "--metadata=with_lof:true";
+    if (!opt.noLot)             pOpts ~= "--metadata=with_lot:true";
+
+    // 1. Render frontmatter and backmatter Markdown files in parallel
+    auto swMatter = StopWatch(AutoStart.yes);
+    string[] matterFiles = fmFiles ~ bmFiles;
+    foreach (f; matterFiles.parallel) {
+        string texf = setExtension(f, ".tex");
+        string[] cmd = [program, f] ~ pOpts ~ MD_EXTENSIONS ~ ["--to=latex", "--output=" ~ texf];
+        auto res = execute(cmd, null, Config.none, size_t.max, inputDir);
+        enforce(res.status == 0, "Pandoc failed rendering matter file: " ~ f ~ "\n" ~ res.output);
+    }
+    swMatter.stop();
+    double matterTime = swMatter.peek.total!"msecs" / 1000.0;
+
+    string[] tempTexFiles;
+    string[] optionalBuildArgs;
+    foreach (f; fmFiles) {
+        string texf = setExtension(f, ".tex");
+        tempTexFiles ~= texf;
+        optionalBuildArgs ~= "--include-before-body=" ~ texf;
+    }
+    foreach (f; bmFiles) {
+        string texf = setExtension(f, ".tex");
+        tempTexFiles ~= texf;
+        optionalBuildArgs ~= "--include-after-body=" ~ texf;
+    }
+
+    string resourcePath = inputDir ~ ":" ~ buildPath(inputDir, "tex-images");
+
+    // 2. Generate standalone .tex via Pandoc (always needed for direct LaTeX compilation)
+    auto swLatex = StopWatch(AutoStart.yes);
+    writeln("Generating LaTeX source via Pandoc...");
+    string[] pandocCmd = [program] ~ sourceFiles ~ optionalBuildArgs ~ [
+        "--resource-path=" ~ resourcePath,
+        "--template=" ~ tplPath
+    ] ~ pOpts ~ MD_EXTENSIONS ~ [
+        "--standalone", "--to=latex", "--output=" ~ outTexPath
+    ];
+    auto pid = spawnProcess(pandocCmd, stdin, stdout, stderr, null, Config.none, inputDir);
+    enforce(wait(pid) == 0, "Pandoc failed generating LaTeX output.");
+    swLatex.stop();
+    double latexTime = swLatex.peek.total!"msecs" / 1000.0;
+
+    // 3. Direct LaTeX engine compilation inside outputDir (preserves .aux/.toc between builds!)
+    double pdfTime = 0.0;
+    int passesRun = 0;
+    if (!opt.latexOnlyOutput) {
+        auto swPdf = StopWatch(AutoStart.yes);
+        string outDir    = dirName(outTexPath);
+        string texBase   = baseName(outTexPath);
+        string logPath   = setExtension(outTexPath, ".log");
+
+        // Ensure pdflatex/xelatex finds images in inputDir and inputDir/tex-images
+        string existingTexInputs = environment.get("TEXINPUTS", "");
+        string[string] texEnv = [
+            "TEXINPUTS": ".:" ~ resourcePath ~ ":" ~ existingTexInputs
+        ];
+
+        int maxPasses = opt.draft ? 1 : 3;
+        for (int pass = 1; pass <= maxPasses; pass++) {
+            passesRun = pass;
+            writefln("Compiling PDF Asset (%s pass %d)...", opt.pdfEngine, pass);
+            string[] engineCmd = [
+                opt.pdfEngine,
+                "-interaction=nonstopmode",
+                "-halt-on-error",
+                texBase
+            ];
+            auto res = execute(engineCmd, texEnv, Config.none, size_t.max, outDir);
+            if (res.status != 0) {
+                stderr.writeln(res.output);
+                throw new Exception(opt.pdfEngine ~ " failed on pass " ~ pass.stringof);
+            }
+            if (!needsLatexRerun(logPath)) {
+                break;
+            }
+        }
+        swPdf.stop();
+        pdfTime = swPdf.peek.total!"msecs" / 1000.0;
+    }
+
+    // Cleanup temporary matter files & intermediate .tex (unless --latex, --latex-only, or --debug)
+    if (!opt.debugMode) {
+        foreach (tf; tempTexFiles) {
+            if (exists(tf)) remove(tf);
+        }
+        if (!opt.latexOutput && !opt.latexOnlyOutput && exists(outTexPath)) {
+            remove(outTexPath);
+        }
+    }
+
+    writefln("  [Step] Front/Backmatter: %s", formatDuration(matterTime));
+    writefln("  [Step] Pandoc -> LaTeX:  %s", formatDuration(latexTime));
+    if (!opt.latexOnlyOutput) {
+        writefln("  [Step] %s (%d pass): %s", opt.pdfEngine, passesRun, formatDuration(pdfTime));
+    }
+}

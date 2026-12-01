@@ -1,0 +1,128 @@
+module main;
+
+// Build:
+// dmd -O -release -inline -od=/tmp cli.d preprocess.d compile.d main.d -of="$HOME/.local/bin/mdtopdf"
+// rm -f mdtopdf.o
+
+
+import std.datetime.stopwatch : AutoStart, StopWatch;
+import std.file : exists, getcwd, mkdirRecurse;
+import std.path : absolutePath, baseName, buildNormalizedPath, buildPath, dirName;
+import std.process : execute;
+import std.regex : matchFirst, regex;
+import std.stdio : writefln, writeln;
+import std.string : split;
+
+import cli : echoError, echoWarn, formatDuration, parseCliOptions;
+import compile : runBuildPipeline;
+import preprocess : findExecutable, findProjectRoot, preprocessTexImages, resolveTargetDirectory;
+
+immutable string DEFAULT_TPL_DIR = "/usr/local/share";
+
+int main(string[] args) {
+    auto sw = StopWatch(AutoStart.yes);
+
+    try {
+        auto opt = parseCliOptions(args);
+        if (opt.helpWanted) return 0;
+
+        string program = "pandoc";
+        if (opt.useLatest && findExecutable("pandoc-latest").length > 0) {
+            program = "pandoc-latest";
+        }
+        if (findExecutable(program).length == 0) {
+            echoError("Pandoc not found. Download program from pandoc.org");
+            return 1;
+        }
+
+        auto verRes = execute([program, "--version"]);
+        if (verRes.status == 0) {
+            auto lines = verRes.output.split("\n");
+            auto tokens = lines.length > 0 ? lines[0].split(" ") : [];
+            if (tokens.length >= 2 &&
+                (tokens[1].matchFirst(regex(`^3\.2\.[1-9]`)) ||
+                 tokens[1].matchFirst(regex(`^3\.[3-9]`)))) {
+                writeln(`Note: Ensure \pandocbounded macro is safely configured in your custom template layouts.`);
+            }
+        }
+
+        string startDir = getcwd();
+        string inputDir = resolveTargetDirectory(opt.targetDocArg, startDir);
+
+        string mdListPath = buildNormalizedPath(buildPath(inputDir, opt.markdownFile));
+        if (dirName(opt.markdownFile) != ".") {
+            mdListPath = opt.markdownFile.absolutePath.buildNormalizedPath;
+            inputDir   = dirName(mdListPath);
+        }
+        if (!exists(mdListPath)) {
+            echoError("Validation Failed: Could not locate markdown list (" ~ mdListPath ~ ")!");
+            return 1;
+        }
+
+        string imgListPath = buildNormalizedPath(buildPath(inputDir, baseName(opt.imageFile)));
+        if (!exists(imgListPath)) {
+            opt.noImages = true;
+        }
+
+        string tplPath = opt.templateFile;
+        if (dirName(tplPath) == ".") {
+            string localTpl  = buildPath(inputDir, tplPath);
+            string globalTpl = buildPath(DEFAULT_TPL_DIR, tplPath);
+            if (exists(localTpl))       tplPath = localTpl;
+            else if (exists(globalTpl)) tplPath = globalTpl;
+            else {
+                echoError("Validation Failed: Template '" ~ tplPath ~ "' could not be resolved.");
+                return 1;
+            }
+        } else if (!exists(tplPath)) {
+            echoError("Validation Failed: Template file '" ~ tplPath ~ "' not found.");
+            return 1;
+        }
+
+        if (opt.outputDir.length == 0) {
+            string projRoot = findProjectRoot(inputDir);
+            opt.outputDir = projRoot.length > 0 ? buildPath(projRoot, "build", "doc") : inputDir;
+        }
+        if (!exists(opt.outputDir)) mkdirRecurse(opt.outputDir);
+        opt.outputDir = opt.outputDir.absolutePath.buildNormalizedPath;
+
+        if (opt.outputFile.length == 0) {
+            opt.outputFile = baseName(inputDir);
+        }
+
+        string outTexPath = buildPath(opt.outputDir, opt.outputFile ~ ".tex");
+        string outPdfPath = buildPath(opt.outputDir, opt.outputFile ~ ".pdf");
+
+        if (exists(outTexPath) && (opt.latexOutput || opt.latexOnlyOutput)) {
+            echoWarn("Overwriting existing LaTeX file: " ~ baseName(outTexPath));
+        }
+        if (exists(outPdfPath) && !opt.latexOnlyOutput) {
+            echoWarn("Overwriting existing PDF file: " ~ baseName(outPdfPath));
+        }
+
+        double imgTime = 0.0;
+        if (!opt.noImages) {
+            auto swImg = StopWatch(AutoStart.yes);
+            preprocessTexImages(inputDir, imgListPath, opt.debugMode, opt.cleanCache);
+            swImg.stop();
+            imgTime = swImg.peek.total!"msecs" / 1000.0;
+        }
+
+        runBuildPipeline(program, inputDir, mdListPath, tplPath, outTexPath, outPdfPath, opt);
+
+        writeln("Clean conversion pipeline complete. Enjoy your document!");
+
+        sw.stop();
+        double totalElapsed = sw.peek.total!"msecs" / 1000.0;
+
+        if (!opt.noImages) {
+            writefln("  [Step] TeX Images:       %s", formatDuration(imgTime));
+        }
+        writefln("Total build time: %s", formatDuration(totalElapsed));
+
+        return 0;
+    } catch (Exception e) {
+        echoError(e.msg);
+        return 1;
+    }
+}
