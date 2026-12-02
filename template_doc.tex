@@ -24,7 +24,7 @@
         outer=1.0in,        % outer margin
         top=1.0in,          % top margin
         bottom=1.0in,       % bottom margin
-        bindingoffset=0.5in,
+        bindingoffset=0.0in,
         footskip=0.4in,
         showframe=$if(showframe)$$showframe$$else$false$endif$
         ]{geometry}
@@ -1193,31 +1193,68 @@ $endif$
 
 % Table of contents
 % -----------------------------------------------------------------------------
+
 $if(toc)$
     $if(toc-depth)$
-        \setcounter{tocdepth}{$toc-depth$}
+        \setcounter{tocdepth}{\numexpr$toc-depth$-1\relax}
+        \ifnum$toc-depth$>5
+            % --- 1. Enable 6 Levels of Numbering & ToC ---
+            \maxsecnumdepth{subparagraph}
+            \maxtocdepth{subparagraph}
+        \fi
     $else$
-        \settocdepth{subsection}
+        \settocdepth{chapter}
     $endif$
 $endif$
+
+% --- 2. Make Level 5 & 6 Block Headings (Not Inline) ---
+\setafterparaskip{1.5ex plus .2ex}
+\setaftersubparaskip{1.5ex plus .2ex}
+
+% --- 3. ToC Fonts ---
 \renewcommand{\cftchapterfont}{\normalsize\bfseries}
 \renewcommand{\cftsectionfont}{\normalsize}
 \renewcommand{\cftsubsectionfont}{\normalsize}
+\renewcommand{\cftsubsubsectionfont}{\normalsize}
+\renewcommand{\cftparagraphfont}{\normalsize}
+\renewcommand{\cftsubparagraphfont}{\normalsize}
 
-\setlength{\cftsectionindent}{2.1em}
-\setlength{\cftsubsectionindent}{5.6em}
-
+% --- 4. ToC Cascading Indents & Number Widths ---
+% Level 1: Chapter (6) -> Title at 2.0em
+\setlength{\cftchapterindent}{0em}
 \setlength{\cftchapternumwidth}{2.0em}
-\setlength{\cftsectionnumwidth}{3.5em}
-\setlength{\cftsubsectionnumwidth}{4.9em}
 
-\setlength{\cftbeforechapterskip}{1.0em}
-\setlength{\cftbeforesectionskip}{0.1em}
-\setlength{\cftbeforesubsectionskip}{0.0em}
-% Narrower
-\setlength{\cftsubsectionindent}{4.7em}
+% Level 2: Section (6.5) -> Title at 4.5em
+\setlength{\cftsectionindent}{2.0em}
 \setlength{\cftsectionnumwidth}{2.5em}
-\setlength{\cftsubsectionnumwidth}{3.5em}
+
+% Level 3: Subsection (6.5.4) -> Title at 8.2em
+\setlength{\cftsubsectionindent}{4.5em}
+\setlength{\cftsubsectionnumwidth}{3.7em}
+
+% Level 4: Subsubsection (6.5.4.3) -> Title at 13.0em
+\setlength{\cftsubsubsectionindent}{8.2em}
+\setlength{\cftsubsubsectionnumwidth}{4.8em}
+
+% Level 5: Paragraph (6.5.4.3.2) -> Title at 18.8em
+\setlength{\cftparagraphindent}{13.0em}
+\setlength{\cftparagraphnumwidth}{5.8em}
+
+% Level 6: Subparagraph (6.5.4.3.2.1) -> Title at 25.6em
+\setlength{\cftsubparagraphindent}{18.8em}
+\setlength{\cftsubparagraphnumwidth}{6.8em}
+
+% CAVEAT with Paragraph and Subparagraph
+%
+% By default, \paragraph{Title} renders as an inline (run-in) heading
+% —meaning the body text starts on the exact same line right after the
+% title. If the \paragraph is intended to act like a normal block
+% heading with its own line (just like \subsection and \subsubsection),
+% add this memoir setting to the preamble:
+%
+%   Positive skip forces a line break after \paragraph
+%   \setafterparaskip{1.5ex plus .2ex}
+%   \setaftersubparaskip{1.5ex plus .2ex}
 
 
 
