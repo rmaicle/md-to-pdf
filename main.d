@@ -1,8 +1,7 @@
 module main;
 
-// Build:
-// dmd -O -release -inline -od=/tmp cli.d preprocess.d compile.d main.d -of="$HOME/.local/bin/mdtopdf"
-// rm -f mdtopdf.o
+// make install
+// make install clean
 
 
 import std.datetime.stopwatch : AutoStart, StopWatch;
