@@ -9,7 +9,7 @@ import std.path : absolutePath, baseName, buildNormalizedPath, buildPath,
                   dirName, stripExtension;
 import std.process : Config, execute;
 import std.stdio : File, writefln;
-import std.string : strip;
+import std.string : indexOf, strip;
 
 import cli : echoDebug, echoWarn;
 
@@ -62,7 +62,11 @@ string resolveTargetDirectory(string targetInput, string currentDir) {
 string[] readListEntries(string listFilePath) {
     string[] entries;
     foreach (line; File(listFilePath, "r").byLineCopy) {
-        string trimmed = line.strip;
+        // Strip full-line or inline '#' comments before trimming whitespace
+        auto commentIdx = line.indexOf('#');
+        string cleaned = commentIdx >= 0 ? line[0 .. commentIdx] : line;
+        string trimmed = cleaned.strip;
+
         if (trimmed.length == 0 || trimmed == "x" ||
             trimmed.startsWith("x ") || trimmed.startsWith("x\t")) {
             continue;
