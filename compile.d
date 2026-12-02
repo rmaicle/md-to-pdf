@@ -5,7 +5,7 @@ import std.datetime.stopwatch : AutoStart, StopWatch;
 import std.exception : enforce;
 import std.file : exists, readText, remove;
 import std.parallelism : parallel;
-import std.path : baseName, buildNormalizedPath, buildPath, dirName, setExtension, stripExtension;
+import std.path : baseName, buildNormalizedPath, buildPath, dirName, setExtension;
 import std.process : Config, environment, execute, spawnProcess, wait;
 import std.regex : matchFirst, regex;
 import std.stdio : stderr, stdin, stdout, writefln, writeln;
@@ -55,17 +55,19 @@ void runBuildPipeline(
     const ref Options opt
 ) {
     string[] sourceFiles, fmFiles, bmFiles;
-    auto fmRegex = regex(`^fm_[a-z]_`);
-    auto bmRegex = regex(`^bm_[a-z]_`);
+
+    // Matches hyphen-standardized tags (e.g., 00-01-fm-preface.md, 00-01-frontmatter/01-preface.md)
+    // as well as legacy underscore tags (e.g., 00_1_fm_a_preface.md, bm_c_output.md)
+    auto fmRegex = regex(`((^|[-_/])fm[-_]|frontmatter/)`);
+    auto bmRegex = regex(`((^|[-_/])bm[-_]|backmatter/|appendix/)`);
 
     foreach (rel; readListEntries(mdListPath)) {
         string absMd = buildNormalizedPath(buildPath(inputDir, rel));
         enforce(exists(absMd), "Markdown source file not found: " ~ absMd);
 
-        string bname = baseName(absMd);
-        if (bname.matchFirst(fmRegex)) {
+        if (rel.matchFirst(fmRegex)) {
             if (!opt.noFrontmatter) fmFiles ~= absMd;
-        } else if (bname.matchFirst(bmRegex)) {
+        } else if (rel.matchFirst(bmRegex)) {
             if (!opt.noBackmatter) bmFiles ~= absMd;
         } else {
             sourceFiles ~= absMd;
@@ -119,7 +121,7 @@ void runBuildPipeline(
 
     string resourcePath = inputDir ~ ":" ~ buildPath(inputDir, "tex-images");
 
-    // 2. Generate standalone .tex via Pandoc (always needed for direct LaTeX compilation)
+    // 2. Generate standalone .tex via Pandoc
     auto swLatex = StopWatch(AutoStart.yes);
     writeln("Generating LaTeX source via Pandoc...");
     string[] pandocCmd = [program] ~ sourceFiles ~ optionalBuildArgs ~ [
@@ -133,7 +135,7 @@ void runBuildPipeline(
     swLatex.stop();
     double latexTime = swLatex.peek.total!"msecs" / 1000.0;
 
-    // 3. Direct LaTeX engine compilation inside outputDir (preserves .aux/.toc between builds!)
+    // 3. Direct LaTeX engine compilation inside outputDir
     double pdfTime = 0.0;
     int passesRun = 0;
     if (!opt.latexOnlyOutput) {
@@ -142,7 +144,6 @@ void runBuildPipeline(
         string texBase   = baseName(outTexPath);
         string logPath   = setExtension(outTexPath, ".log");
 
-        // Ensure pdflatex/xelatex finds images in inputDir and inputDir/tex-images
         string existingTexInputs = environment.get("TEXINPUTS", "");
         string[string] texEnv = [
             "TEXINPUTS": ".:" ~ resourcePath ~ ":" ~ existingTexInputs
@@ -171,7 +172,6 @@ void runBuildPipeline(
         pdfTime = swPdf.peek.total!"msecs" / 1000.0;
     }
 
-    // Cleanup temporary matter files & intermediate .tex (unless --latex, --latex-only, or --debug)
     if (!opt.debugMode) {
         foreach (tf; tempTexFiles) {
             if (exists(tf)) remove(tf);
