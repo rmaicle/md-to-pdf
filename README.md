@@ -1,10 +1,12 @@
 # mdtopdf
 
-A fast, parallel Markdown-to-PDF documentation builder written in D, powered by Pandoc and LaTeX (`pdflatex` / `xelatex`).
+A fast, parallel Markdown-to-PDF documentation builder written in D,
+powered by Pandoc and LaTeX (`pdflatex` / `xelatex`).
 
 ## Quick Start
 
-Run `mdtopdf` inside any document folder containing a `markdownlist.txt` file, or pass a full or partial document directory name:
+Run `mdtopdf` inside any document folder containing a `markdownlist.txt`
+file, or pass a full or partial document directory name:
 
 ```bash
 mdtopdf                 # Build document in the current directory
@@ -14,7 +16,8 @@ mdtopdf --latex-only    # Generate standalone .tex file only
 mdtopdf --clean dev-g   # Force rebuild of cached tex-images
 ```
 
-To view all available command-line flags, defaults, and paper/engine options, run:
+To view all available command-line flags, defaults, and paper/engine
+options, run:
 
 ```bash
 mdtopdf --help
@@ -22,22 +25,33 @@ mdtopdf --help
 
 ## Features
 
-- **Parallel & Incremental Builds:** Renders standalone TeX vector diagrams across all CPU cores with timestamp caching (`tex-images/`), and converts frontmatter/backmatter fragments concurrently.
-- **Persistent LaTeX Passes:** Runs `pdflatex` or `xelatex` directly in the output directory to preserve `.aux` and `.toc` files across runs—rerunning automatically only when cross-references change (single-pass in `--draft` mode).
-- **Project Root Auto-Detection:** Walks upward for a `project.root` sentinel file to automatically route compiled artifacts to `<root>/build/doc`.
-- **Smart Document Lookup:** Supports running inside a document folder directly or passing a full/partial folder name (e.g., `mdtopdf dev-g` → `dev-guide`).
+- **Parallel & Incremental Builds:** Renders standalone TeX vector diagrams
+  across all CPU cores with timestamp caching (`tex-images/`), and converts
+  frontmatter/backmatter fragments concurrently.
+- **Persistent LaTeX Passes:** Runs `pdflatex` or `xelatex` directly in
+  the output directory to preserve `.aux` and `.toc` files across runs—rerunning
+  automatically only when cross-references change (single-pass in `--draft`
+  mode).
+- **Project Root Auto-Detection:** Walks upward for a `project.root` sentinel
+  file to automatically route compiled artifacts to `<root>/build/doc`.
+- **Smart Document Lookup:** Supports running inside a document folder
+  directly or passing a full/partial folder name (e.g., `mdtopdf dev-g`
+  → `dev-guide`).
 
 ## Prerequisites
 
 - **D Compiler:** `dmd` (or `ldc2`) and `make`
 - **Pandoc:** `pandoc` (and optionally `pandoc-latest`)
-- **TeX Live:** `pdflatex` or `xelatex` with standard LaTeX packages (`memoir`, `tcolorbox`, `fontawesome5`, `listingsutf8`, `microtype`, `standalone`, `tikz`)
+- **TeX Live:** `pdflatex` or `xelatex` with standard LaTeX packages
+  (`memoir`, `tcolorbox`, `fontawesome5`, `listingsutf8`, `microtype`,
+  `standalone`, `tikz`)
 - *(Optional)* `panda.lua` filter in `/usr/local/bin/panda.lua`
 
 ## Build & Install
 
 ### User Installation (Default)
-Installs the `mdtopdf` binary to `~/.local/bin` and `template_doc.tex` to `~/.local/share` (no `sudo` required):
+Installs the `mdtopdf` binary to `~/.local/bin` and `template_doc.tex`
+to `~/.local/share` (no `sudo` required):
 
 ```bash
 make install
@@ -69,19 +83,20 @@ make clean                              # Remove local build artifacts
 
 ## Directory & File Conventions
 
-Document directories use a standardized `nn-nn-` hyphen-separated naming convention so folders and files sort naturally in Table of Contents order:
+Document directories use a standardized `nn-nn-` hyphen-separated naming
+convention so folders and files sort naturally in Table of Contents order:
 
 ```text
 dev-guide/
 ├── markdownlist.txt                  # Ordered list of Markdown files to compile
 ├── imagelist.txt                     # (Optional) List of standalone .tex vector image sources
 ├── 00-00-metadata/
-│   └── 00-development-guide.md       # YAML frontmatter & document metadata
+│   └── 00-01-development-guide.md    # YAML frontmatter & document metadata
 ├── 00-01-frontmatter/
-│   └── 01-preface.md                 # Frontmatter chapters (or flat nn-nn-fm-preface.md)
+│   └── 00-01-preface.md              # Frontmatter chapters (or flat nn-nn-fm-preface.md)
 ├── 01-00-introduction/
-│   ├── 01-01-physical-machine.md
-│   └── 01-02-initial-setup.md
+│   ├── 01-00-introduction.md
+│   └── 01-03-initial-configuration.md
 ├── 99-00-appendix/
 │   └── 99-01-bm-terminal-output.md   # Backmatter / appendix chapters
 ├── listings/                         # (Optional) External source code files included in listings
@@ -91,24 +106,116 @@ dev-guide/
 
 - **`markdownlist.txt`**:
   - Lists relative paths to Markdown files in build order.
-  - **Frontmatter**: Any path inside a `*-frontmatter/` directory or containing an `fm-` tag (e.g., `00-01-fm-preface.md`) is compiled before the main body.
-  - **Backmatter**: Any path inside a `*-backmatter/` or `*-appendix/` directory, or containing a `bm-` tag (e.g., `99-01-bm-appendix.md`), is compiled after the main body.
-  - **Comments / Skips**: Lines prefixed with `x ` (or blank lines) are ignored.
+  - **Frontmatter**: Any path inside a `*-frontmatter/` directory or containing
+    an `fm-` tag (e.g., `00-01-fm-preface.md`) is compiled before the main body.
+  - **Backmatter**: Any path inside a `*-backmatter/` or `*-appendix/`
+    directory, or containing a `bm-` tag (e.g., `99-01-bm-appendix.md`),
+    is compiled after the main body.
+  - **Comments & Skips**: Blank lines, `#` comments (full-line or inline),
+    and lines prefixed with `x ` are ignored.
 - **`imagelist.txt` & `tex-images/`**:
-  - Lists standalone `.tex` files (such as `\documentclass[convert={density=600,outext=.png}]{standalone}` TikZ diagrams) to be compiled into `tex-images/`.
-  - Paths resolve relative to the document root first and automatically fall back to `tex-images/`.
+  - Lists standalone `.tex` files (such as `\documentclass[convert={density=600,outext=.png}]{standalone}`
+    TikZ diagrams) to be compiled into `tex-images/`.
+  - Paths resolve relative to the document root first and automatically
+    fall back to `tex-images/`.
 - **`listings/`**:
-  - Dedicated directory for external source code files referenced in code blocks.
+  - Dedicated directory for external source code files referenced in
+    `\lstinputlisting`.
+  - Reference files as `{listings/example.cpp}` or `{example.cpp}` **without**
+    a leading `./` (TeX's `kpathsea` treats `./` as relative to the `build/doc/`
+    output directory and bypasses `TEXINPUTS`).
+
 - **`template_doc.tex`**:
   - Resolved in priority order from `./`, `~/.local/share/`, then `/usr/local/share/`.
 
+### Sample `markdownlist.txt`
+
+```text
+# Document YAML metadata and title page configuration
+00-00-metadata/00-01-development-guide.md
+
+# Frontmatter (compiled before main body)
+00-01-frontmatter/00-01-preface.md          # Unnumbered preface chapter
+
+# Main chapters
+01-00-introduction/01-00-introduction.md
+01-00-introduction/01-03-initial-configuration.md
+
+02-00-release/02-00-release.md
+02-00-release/02-01-software-versioning.md
+02-00-release/02-02-reproducible-build.md
+02-00-release/02-03-target-triplet.md
+02-00-release/02-04-git-version-string.md
+
+03-00-toolchain/03-00-toolchain.md
+03-00-toolchain/03-01-components.md
+03-00-toolchain/03-02-directory-structure.md
+03-00-toolchain/03-03-git.md
+03-00-toolchain/03-04-gcc.md
+03-00-toolchain/03-05-llvm-clang.md
+x 03-00-toolchain/03-05-llvm-clang-old.md   # Deprecated build notes (skipped)
+03-00-toolchain/03-06-llvm-gold-plugin.md
+03-00-toolchain/03-07-libcpp.md
+03-00-toolchain/03-08-dlang.md
+03-00-toolchain/03-09-cmake.md
+03-00-toolchain/03-10-ninja.md
+03-00-toolchain/03-11-postgresql.md
+03-00-toolchain/03-12-cross-compilation.md
+x 03-00-toolchain/03-13-compiler-explorer.md
+
+04-00-components/04-00-components.md
+04-00-components/04-01-external-libraries.md
+04-00-components/04-02-ext-lib-wxwidgets.md
+04-00-components/04-03-internal-library.md
+04-00-components/04-04-applications.md
+
+05-00-documentation/05-00-documentation.md
+05-00-documentation/05-01-tex.md
+05-00-documentation/05-02-pandoc.md
+05-00-documentation/05-03-panda.md
+x 05-00-documentation/05-04-pp.md           # Legacy preprocessor notes
+05-00-documentation/05-05-processing.md
+
+06-00-utilities/06-00-utilities.md
+06-00-utilities/06-01-checksum.md
+06-00-utilities/06-02-compiler-explorer.md
+x 06-00-utilities/06-03-github.md           # Draft in progress
+06-00-utilities/06-04-jq.md
+06-00-utilities/06-05-neovim.md
+
+07-00-configuration/07-00-configuration.md
+07-00-configuration/07-01-directory-structure.md
+07-00-configuration/07-02-ssh.md
+
+# Backmatter & appendices (compiled after \appendix)
+99-00-appendix/99-01-bm-terminal-output.md
+x 99-00-appendix/99-02-bm-install.md
+x 99-00-appendix/99-03-bm-command-cmake.md
+x 99-00-appendix/99-04-bm-output-gcc-configure.md
+x 99-00-appendix/99-05-bm-listing-build-scripts.md
+x 99-00-appendix/99-06-bm-license-cc-by-sa.md
+```
+
+### How `mdtopdf` Parses This List
+
+| Line / Pattern | Parser Behavior | Resulting Role |
+| :--- | :--- | :--- |
+| Blank lines & `# ...` comments | Stripped/ignored by `readListEntries()` | Visual grouping & inline documentation |
+| `x 03-00-toolchain/...` | Ignored (`trimmed.startsWith("x ")`) | Skipped draft or deprecated file |
+| `00-01-frontmatter/00-01-preface.md` | Matched by `frontmatter/` (or `fm-` tag) | Compiled in parallel, injected via `--include-before-body` (omitted when `--no-frontmatter` is used) |
+| `00-00-metadata/...` through `07-00-configuration/...` | Standard content path (no frontmatter/backmatter match) | Passed in exact listed order as main body inputs to Pandoc |
+| `99-00-appendix/99-01-bm-terminal-output.md` | Matched by `appendix/` and `bm-` tag | Compiled in parallel, injected via `--include-after-body` after `\appendix` (omitted when `--no-backmatter` is used) |
+
 ## Vector Graphics (`tex-images/` & `imagelist.txt`)
 
-Standalone TikZ diagrams placed in `tex-images/` and listed in `imagelist.txt` are compiled in parallel using `\documentclass{standalone}` and cached automatically based on file timestamps.
+Standalone TikZ diagrams placed in `tex-images/` and listed in `imagelist.txt`
+are compiled in parallel using `\documentclass{standalone}` and cached
+automatically based on file timestamps.
 
 ### 1. Simple Block Flowchart (`tex-images/simple-flow.tex`)
 
-Use this minimal structure for straightforward left-to-right or top-to-bottom diagrams:
+Use this minimal structure for straightforward left-to-right or top-to-bottom
+diagrams:
 
 ```latex
 \documentclass[border=4pt]{standalone}
@@ -135,7 +242,9 @@ Use this minimal structure for straightforward left-to-right or top-to-bottom di
 
 ### 2. Layered Pipeline Diagram (`tex-images/build-pipeline.tex`)
 
-Use `pgfdeclarelayer` and `\begin{pgfonlayer}{background}` when grouping nodes inside shaded containers with curved or dashed routing paths (and optional `convert={density=600,outext=.png}` for raster output):
+Use `pgfdeclarelayer` and `\begin{pgfonlayer}{background}` when grouping
+nodes inside shaded containers with curved or dashed routing paths (and
+optional `convert={density=600,outext=.png}` for raster output):
 
 ```latex
 \documentclass[convert={density=600,outext=.png}]{standalone}
@@ -192,7 +301,8 @@ tex-images/simple-flow.tex
 tex-images/build-pipeline.tex
 ```
 
-Then reference the compiled PDF/PNG output in your Markdown chapters (Pandoc resolves `tex-images/` automatically via `--resource-path`):
+Then reference the compiled PDF/PNG output in your Markdown chapters
+(Pandoc resolves `tex-images/` automatically via `--resource-path`):
 
 ```markdown
 ![Build Pipeline Architecture](build-pipeline.pdf){width=80%}
@@ -200,7 +310,8 @@ Then reference the compiled PDF/PNG output in your Markdown chapters (Pandoc res
 
 ## YAML Frontmatter Variables
 
-Include a YAML metadata block at the top of your primary Markdown file to populate the title page, copyright page, and PDF document properties:
+Include a YAML metadata block at the top of your primary Markdown file
+to populate the title page, copyright page, and PDF document properties:
 
 ```yaml
 ---
@@ -252,7 +363,8 @@ distribution: |
 
 ## Custom LaTeX Macros & Environments (`template_doc.tex`)
 
-When authoring mixed Markdown/LaTeX files, the following custom callout environments, inline helpers, and listing styles are available:
+When authoring mixed Markdown/LaTeX files, the following custom callout
+environments, inline helpers, and listing styles are available:
 
 ### Callout Side Boxes (`tcolorbox` + `fontawesome5`)
 All icon callout environments accept an optional title (`\begin{inote}[Title] ... \end{inote}`):
@@ -291,28 +403,51 @@ Inside `lstlisting` blocks (which use `@` as the escape character, e.g., `@\Note
 ## Troubleshooting
 
 ### `Unicode character ... not set up for use with LaTeX`
-`pdflatex` only supports standard 8-bit text encodings and cannot natively render color emojis (such as `🔴`) or extended Unicode symbols.
+
+`pdflatex` only supports standard 8-bit text encodings and cannot natively
+render color emojis (such as `🔴`) or extended Unicode symbols.
 - **Fix 1:** Switch to XeLaTeX with `--engine xelatex`.
-- **Fix 2:** If using `pdflatex`, map the character in `template_doc.tex` using `newunicodechar`:
+- **Fix 2:** If using `pdflatex`, map the character in `template_doc.tex`
+  using `newunicodechar`:
   ```latex
-  \(\usepackage{newunicodechar} \newunicodechar{🔴}{\textcolor{red}{\ensuremath{\bullet}}} \%\%\)MAGIT_PARSER_PROTECT%%  ```
+  \(\usepackage{newunicodechar} \newunicodechar{🔴}{\textcolor{red}{\ensuremath{\bullet}}} \%\%\)MAGIT_PARSER_PROTECT%%
+  ```
 
 ### Section Numbers Start with `0.1`, `0.2`, etc.
+
 This occurs when top-level Markdown headings are written as `##` instead of `#`, or when Pandoc's `--top-level-division=chapter` and `--number-sections` flags are omitted while using a chapter-based class (`memoir` / `book`).
-- **Fix:** Start each main chapter file with a single `# Chapter Title` heading (`mdtopdf` automatically passes `--top-level-division=chapter` and `--number-sections`). Use `# Preface {-}` for unnumbered frontmatter chapters.
+- **Fix:** Start each main chapter file with a single `# Chapter Title`
+    heading (`mdtopdf` automatically passes `--top-level-division=chapter`
+    and `--number-sections`). Use `# Preface {-}` for unnumbered frontmatter
+    chapters.
 
 ### Raw `\#\# Heading` Appears Inline in Text
-Pandoc requires a blank line before ATX headings (`#`, `##`, `###`) when `+blank_before_header` is active.
-- **Fix:** Add an empty line before the Markdown heading so it isn't parsed as literal characters inside the preceding paragraph.
+
+Pandoc requires a blank line before ATX headings (`#`, `##`, `###`) when
+`+blank_before_header` is active.
+- **Fix:** Add an empty line before the Markdown heading so it isn't
+  parsed as literal characters inside the preceding paragraph.
 
 ### `LaTeX Warning: Hyper reference '...' undefined`
-An internal Markdown link (e.g., `[Section](#section-id)`) points to an anchor ID that does not exist in any included Markdown file, which also forces `pdflatex` to run all 3 passes on every non-draft build.
-- **Fix:** Ensure the target heading defines `{#section-id}` (or matches Pandoc's auto-generated heading slug), or replace it with an external URL.
+
+An internal Markdown link (e.g., `[Section](#section-id)`) points to an
+anchor ID that does not exist in any included Markdown file, which also
+forces `pdflatex` to run all 3 passes on every non-draft build.
+- **Fix:** Ensure the target heading defines `{#section-id}` (or matches
+  Pandoc's auto-generated heading slug), or replace it with an external
+  URL.
 
 ### `LaTeX Warning: Unused global option(s): [10,letter,titlepage]`
+
 `memoir` expects unit suffixes (`10pt`, `letterpaper`) rather than bare values (`10`, `letter`), and ignores `titlepage`.
 - **Fix:** Ensure `template_doc.tex` formats Pandoc variables as `$fontsize$pt` and `$papersize$paper`.
 
 ### Cached `tex-images` Not Updating After Editing a `.tex` Diagram
+
 `mdtopdf` skips re-rendering `.tex` diagrams whose cached `.pdf` in `tex-images/` is newer than the `.tex` source file.
 - **Fix:** Run `mdtopdf --clean <doc-id>` to clear the `tex-images/` cache and force a fresh render of all standalone vector diagrams.
+
+### `Package Listings Error: File './listings/...' not found`
+
+When outputting to `<project.root>/build/doc`, `pdflatex` runs inside `build/doc/`. TeX's `kpathsea` path resolver treats any path prefixed with `./` as strictly relative to the working directory (`build/doc/`) and skips searching `TEXINPUTS`.
+- **Fix:** Omit the leading `./` and write `\lstinputlisting{listings/example.cpp}` or `\lstinputlisting{example.cpp}` so LaTeX resolves it from your document's `listings/` directory via `TEXINPUTS`.
