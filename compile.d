@@ -145,8 +145,9 @@ void runBuildPipeline(
         string logPath   = setExtension(outTexPath, ".log");
 
         string existingTexInputs = environment.get("TEXINPUTS", "");
+        string listingsPath = buildPath(inputDir, "listings");
         string[string] texEnv = [
-            "TEXINPUTS": ".:" ~ resourcePath ~ ":" ~ existingTexInputs
+            "TEXINPUTS": ".:" ~ resourcePath ~ ":" ~ listingsPath ~ ":" ~ existingTexInputs
         ];
 
         int maxPasses = opt.draft ? 1 : 3;
