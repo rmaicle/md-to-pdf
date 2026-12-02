@@ -88,8 +88,14 @@ int main(string[] args) {
 
         if (opt.outputDir.length == 0) {
             string projRoot = findProjectRoot(inputDir);
-            opt.outputDir = projRoot.length > 0 ? buildPath(projRoot, "build", "doc") : inputDir;
+            if (projRoot.length > 0) {
+                writefln("Found project root: %s", projRoot);
+                opt.outputDir = buildPath(projRoot, "build", "doc");
+            } else {
+                opt.outputDir = inputDir;
+            }
         }
+
         if (!exists(opt.outputDir)) mkdirRecurse(opt.outputDir);
         opt.outputDir = opt.outputDir.absolutePath.buildNormalizedPath;
 
@@ -116,6 +122,15 @@ int main(string[] args) {
         }
 
         runBuildPipeline(program, inputDir, mdListPath, tplPath, outTexPath, outPdfPath, opt);
+
+        if (opt.latexOutput) {
+            writefln("Generated LaTeX: %s", outTexPath);
+            writefln("Generated PDF:   %s", outPdfPath);
+        } else if (opt.latexOnlyOutput) {
+            writefln("Generated LaTeX: %s", outTexPath);
+        } else {
+            writefln("Generated PDF: %s", outPdfPath);
+        }
 
         writeln("Clean conversion pipeline complete. Enjoy your document!");
 
