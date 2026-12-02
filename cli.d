@@ -100,7 +100,7 @@ Options parseCliOptions(ref string[] args) {
     if (helpInfo.helpWanted) {
         defaultGetoptPrinter(
             "Convert markdown files to PDF using Pandoc.\n" ~
-            "Copyright (C) 2019-2026 Ricardo Maicle\n\n" ~
+            "Copyright (C) 2018-2026 Ricardo Maicle\n\n" ~
             "Usage:\n  mdtopdf [doc-id | target_dir] [options...]\n\nOptions:",
             helpInfo.options
         );
