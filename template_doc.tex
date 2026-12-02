@@ -2,46 +2,39 @@
     $if(fontsize)$$fontsize$pt$else$10pt$endif$,
     $if(papersize)$$papersize$paper$else$letterpaper$endif$,
     oneside,
-    openright,
-    $if(is_draft)$draft$else$final$endif$,
+    $if(is_ms)$
+        ms
+    $elseif(is_draft)$
+        draft
+    $else$
+        final
+    $endif$,
     article]{memoir}
 
 
 
 % Recommended margin and binding offset
 % https://tex.stackexchange.com/questions/249190/
+% Better margin control
 % The following recommends 2cm or 0.7874016in
 % http://gilmation.com/articles/latex-margins-for-book-binding/
-\usepackage[top=1.0in, bottom=1.0in, left=1.0in, right=1.0in,
-    footskip=0.5in,
-    bindingoffset=0.5in,
-    showframe=$if(showframe)$$showframe$$else$false$endif$]
-    {geometry}
-
-% =============================================================================
-% CRITICAL FIX: Global Pandoc Longtable Counter Definition
-%
-% Ensures that regardless of whether your compilation pipeline runs via pdfTeX,
-% XeTeX, or LuaTeX, the script verifies the none tracking counter. If it is
-% missing, it explicitly defines it right away before Pandoc encounters the
-% first section table.
-% =============================================================================
-\makeatletter
-\@ifundefined{c@none}{% Check if the counter doesn't exist yet
-  \newcounter{none}% Initialize global dummy tracking channel
-}{}
-\makeatother
-% -----------------------------------------------------------------------------
-% See:
-% \let\oldtabular\tabular
-% \renewcommand{\tabular}{\small\oldtabular}
-% =============================================================================
+\usepackage[
+        letterpaper,
+        inner=1.0in,        % main inner margin
+        outer=1.0in,        % outer margin
+        top=1.0in,          % top margin
+        bottom=1.0in,       % bottom margin
+        bindingoffset=0.5in,
+        footskip=0.4in,
+        showframe=$if(showframe)$$showframe$$else$false$endif$
+        ]{geometry}
 
 % NOTE: Line wrap symbol in listings requires amsmath
 \usepackage{amsmath}
 
 \usepackage{iftex}
 
+% TODO 20250831: What does this do?
 \usepackage{ifdraft}
 \usepackage{titlesec}
 \titlelabel{\thetitle\; }
@@ -69,8 +62,10 @@
 % error occurs.
 % TODO: Determine which option it clashes with.
 \usepackage[dvipsnames,svgnames,x11names]{xcolor}
-\definecolor{ListingCaptionColor}{RGB}{240,240,240}
+% \definecolor{ListingCaptionColor}{RGB}{240,240,240}
+\definecolor{ListingCaptionColor}{RGB}{220,220,220}
 \definecolor{Gray50}{RGB}{69,69,69}
+\definecolor{Red50}{RGB}{125,0,0}
 
 % Fonts and Encoding
 % ------------------
@@ -83,21 +78,8 @@
     %\defaultfontfeatures{Ligatures=TeX} % To support LaTeX quoting style
 \fi
 
-% ------------------------------------------------
-% NOTE:
-% In the TUG font catalogue pages, I always see
-% this package included after inclusion of font
-% packages and after renewcommand*.
-% ------------------------------------------------
-% TODO: Why?
-%
-% Chapter 9: Fonts, LaTeX Wikibooks, June 2016
-% If you do not have a specific font encoding issue (e.g. writing English
-% only), there is no need for T1. Sticking to the default font encoding is
-% not a problem.
-%
-% To be able to use other TeX fonts, make sure T1 encoding is used.
-\usepackage[T1]{fontenc}
+
+\usepackage[fontsize=$fontsize$pt]{fontsize}
 
 % Must load ucs before inputenc
 %
@@ -130,11 +112,37 @@ $if(is_draft)$$else$
 $endif$
 \fi
 
+% Suppress \pdftexversion errors under LuaLaTeX
+\ifdefined\pdftexversion
+\else
+  \newcount\pdftexversion
+  \pdftexversion=140
+  \def\pdftexrevision{0}
+\fi
+
+
+
 
 % Fonts
 % -----
 
 \ifpdftex
+    % ------------------------------------------------
+    % NOTE:
+    % In the TUG font catalogue pages, I always see
+    % this package included after inclusion of font
+    % packages and after renewcommand*.
+    % ------------------------------------------------
+    % TODO: Why?
+    %
+    % Chapter 9: Fonts, LaTeX Wikibooks, June 2016
+    % If you do not have a specific font encoding issue (e.g. writing English
+    % only), there is no need for T1. Sticking to the default font encoding is
+    % not a problem.
+    %
+    % To be able to use other TeX fonts, make sure T1 encoding is used.
+    \usepackage[T1]{fontenc}
+
     % Taller and a bit wider than Bitstream Charter.
     % Inter-word spacing is a bit narrow.
     \usepackage{utopia}         % {put}
@@ -154,7 +162,7 @@ $endif$
 
     % Typewriter fonts
     % ----------------
-    \usepackage[scaled=0.89]{beramono} % {fvm} default scaling is 0.9
+    \usepackage[scaled=0.9]{beramono} % {fvm} default scaling is 0.9
 
     % Latin Modern Typewriter font
 
@@ -198,7 +206,7 @@ $endif$
     % condensed style may be used instead but I think it is too narrow
     % and thin on screen. I am not sure yet how it looks in print.
 
-    \usepackage[scaled=1.12]{zlmtt}
+    \usepackage{zlmtt}
 
     % Make default fonts
     % ------------------
@@ -208,8 +216,53 @@ $endif$
     % Change the default font
     % https://stackoverflow.com/questions/877597/
     % \renewcommand{\familydefault}{\sfdefault}
+
+
 \fi
+
+\ifLuaTeX
+\usepackage{fontspec}
+
+% Set the main body text font
+\setmainfont{Libertinus Serif}
+% Charis is a derivative of Bitstream Charter
+% Visually, Charis is a bit heavier (darker?)
+% \usepackage{CharisSIL}
+% \setromanfont{CharisSIL}
+
+% \setmonofont{Fira Code}[
+  % Scale = MatchLowercase,
+  % Contextuals = Alternate % Enables coding ligatures like -> or != if the font supports it
+% ]
+% \renewcommand*\ttdefault{Inconsolata}
+% Optional: Pair it with a matching monospace font from your installed list
+% \setmonofont{Inconsolata}[Scale=MatchLowercase]
+\setmonofont{Inconsolatazi4-Regular.otf}[
+    Distributor = TeXLive,
+    Path = , % Tells fontspec to look inside the TeX Live / TinyTeX tree
+    BoldFont = Inconsolatazi4-Bold.otf,
+    Scale = MatchLowercase
+]
+\fi
+
+
 \ifxetex
+    % ------------------------------------------------
+    % NOTE:
+    % In the TUG font catalogue pages, I always see
+    % this package included after inclusion of font
+    % packages and after renewcommand*.
+    % ------------------------------------------------
+    % TODO: Why?
+    %
+    % Chapter 9: Fonts, LaTeX Wikibooks, June 2016
+    % If you do not have a specific font encoding issue (e.g. writing English
+    % only), there is no need for T1. Sticking to the default font encoding is
+    % not a problem.
+    %
+    % To be able to use other TeX fonts, make sure T1 encoding is used.
+    \usepackage[T1]{fontenc}
+
     % \defaultfontfeatures{Scale=MatchLowercase}
     \setromanfont[Scale=0.95]{IBM Plex Serif}
     % \setromanfont{Roboto Serif 14pt}[Scale=1.0]
@@ -256,12 +309,14 @@ $endif$
     % \newfontfamily\inlinettfont{Iosevka Fixed Extended}[Scale=0.94]
     \newfontfamily\inlinettfont{JetBrains Mono}[Scale=0.89]
 \fi
-\ifluatex
-    % Charis is a derivative of Bitstream Charter
-    % Visually, Charis is a bit heavier (darker?)
-    \usepackage{CharisSIL}
-    \setromanfont{CharisSIL}
-\fi
+
+
+
+% For nice monochrome icons
+% Used in note-style texts using \newtcolorbox
+\usepackage{fontawesome5}
+
+\usepackage{relsize}
 
 
 
@@ -296,17 +351,71 @@ $endif$
 \let\oldtabular\tabular
 \renewcommand{\tabular}{\small\oldtabular}
 
-
-
+% Pandoc 3.8.2 - Error producing PDF. ! LaTeX Error: No counter defined. #11201
+% https://github.com/jgm/pandoc/issues/11201
+% The solution for avoiding incrementing the table counter in this
+% commit may work fine with newer longtable packages (>= 4.21) as
+% \LTcaptype can be empty. For the rest of us who rely on package
+% versions provided by the distros, the following change should fix
+% it (for use with pandoc-crossref):
+%
+%   * set up a new "dummy" counter, e.g. \newcounter{none}
+%   * instead of \def\LTcaptype{} use the new counter \def\LTcaptype{none}
+\newcounter{none}
 
 % Fancy Verbatim
 % fancyvrb is automatically loaded here after \hypersetup.
 % DO NOT load the package manually
 % ================================
+\usepackage{verbatimbox}
 
-%$if(highlighting-macros)$
-%    $highlighting-macros$
-%$endif$
+
+
+% Hyperlinks
+% ==========
+% Recommended to the last loaded package because it redefines many
+% LaTeX commands.
+
+% When using hyperref with footmisc, the footmisc documentation recommends
+% turning hyperlinks from footnote marks to the corresponding footnote body.
+% Package footmisc version 5.5b dated June 6, 2011.
+$if(is_draft)$
+\usepackage[colorlinks=true,hyperfootnotes=false]{hyperref}
+$else$
+\usepackage[colorlinks=false,hyperfootnotes=false]{hyperref}
+$endif$
+\hypersetup{
+    $if(title-meta)$
+        pdftitle={$title-meta$},
+    $endif$
+    $if(author-meta)$
+        pdfauthor={$author-meta$},
+    $endif$
+    $if(keywords)$
+        pdfkeywords={$for(keywords)$$keywords$$sep$, $endfor$},
+    $endif$
+    $if(colorlinks)$
+        colorlinks=true,
+        linkcolor=$if(linkcolor)$$linkcolor$$else$Maroon$endif$,
+        citecolor=$if(citecolor)$$citecolor$$else$Blue$endif$,
+        urlcolor=$if(urlcolor)$$urlcolor$$else$Blue$endif$,
+    $else$
+        % Remove the border placed around a URL.
+        % Ref: LaTeX, Wikibooks, June 18, 2016.
+        pdfborder={0 0 0},
+    $endif$
+    bookmarks=true,
+    pdftoolbar=true,            % show Acrobat’s toolbar?
+    pdfmenubar=true,            % show Acrobat’s menu?
+    pdfstartview={null null 100},
+    breaklinks=true
+}
+\usepackage{bookmark}
+% Don't use monospace font for URLs.
+% Note: The hyperref package shows the URL using monospace font.
+\urlstyle{same}
+% Avoid problems with \sout in headers with hyperref:
+\pdfstringdefDisableCommands{\renewcommand{\sout}{}}
 
 
 
@@ -322,6 +431,7 @@ $if(graphics)$
 % margins by default, and it is still possible to overwrite the defaults
 % using explicit options in \includegraphics[width, height, ...]{}
 \setkeys{Gin}{width=\maxwidth,height=\maxheight,keepaspectratio}
+
 
 
 % Pandoc 3.2.1 Reminder
@@ -356,23 +466,49 @@ $endif$
 % \usetikzlibrary{shapes,arrows}
 
 
+% Draw vertical lines as guidelines
+$if(showframe)$
+\usepackage{eso-pic}
+\AddToShipoutPictureBG{%
+  \AtPageLowerLeft{%
+    \color{gray!50}%
+    % Example: Draw two vertical lines (left/right margins)
+    % \rule{4.0pt}{\paperheight} % at left edge
+    \hspace{1.70in}\rule{0.4pt}{\paperheight} % at 210pt from left
+    % \hspace{210pt}\rule{0.4pt}{\paperheight} % another guide
+  }%
+}
+$endif$
+
+
 
 % List
 % ====================
 
 % For customizing list environments enumerate, itemize and
-% description
+% descriptio listsn
 \usepackage{enumitem}
 
-% Make tight list
-% ---------------
 % Make lists use less vertical space between items by using 0 topsep.
 % Default indentation is 7pt.
-\setlist[itemize]{topsep=0ex, left=7pt}
-\setlist[enumerate]{topsep=0ex, left=7pt}
+\setlist[itemize]{topsep=0ex,left=7pt}
+\setlist[enumerate]{topsep=0ex,left=7pt}
+% Put the definitions onto the next line
+% https://tex.stackexchange.com/questions/35481/
+\setlist[description]{
+%     font=\normalfont\sffamily\bfseries,
+    style=nextline
+%     % left=0pt, % from above
+%     topsep=0ex,
+%     % leftmargin=0.5in,
+%     % leftmargin=*,
+%     % rightmargin=2.75em,
+%     % labelindent=2.75em,
+%     parsep=1.5em, % vertical spacing between definition entries
+%     itemsep=2pt
+}
 
 % Deep levels
-% -----------
 % https://github.com/jgm/pandoc/issues/2922
 \setlistdepth{9}
 \setlist[itemize,1]{label=\textbullet}
@@ -397,12 +533,6 @@ $endif$
 \setlist[enumerate,9]{label=\arabic*.}
 \renewlist{enumerate}{enumerate}{9}
 
-% Definition List
-% -----------------------------------------------------------------------------
-% Put the definitions onto the next line
-% https://tex.stackexchange.com/questions/35481/
-\setlist[description]{style=nextline}
-
 
 
 % Source Code Listings
@@ -410,8 +540,9 @@ $endif$
 % When --listings argument is passed to pandoc, all code blocks will be
 % wrapped within the listings environment.
 
-\newcommand\TRMFontSize{\footnotesize}
-\newcommand\LSTFontSize{\small}
+% Line width at 80 characters is a little short than with listing font
+\newcommand\TRMFontSize{\smallr}
+\newcommand\LSTFontSize{\footnotesizerrr}
 
 % If you prefer a slashed zero, this is not it.
 \ifpdftex
@@ -423,11 +554,42 @@ $endif$
     %      https://tex.stackexchange.com/questions/33020/
     \newcommand*\ListingFont{%
         \usefont{T1}{fvm}{l}{n}\LSTFontSize\selectfont\lsstyle}
+    \newcommand*\InlineFont{%
+        \usefont{T1}{zlmtt}{l}{n}\TRMFontSize\selectfont\lsstyle}
+\fi
+\ifLuaTeX
+    \newcommand*\TerminalFont{%
+        \usefont{T1}{zlmtt}{l}{n}\TRMFontSize\selectfont\lsstyle}
+    % Shrink the code listings
+    % Can only be used if pdf engine is pdflatex.
+    % Ref: Shrinking monospace style for listings package
+    %      https://tex.stackexchange.com/questions/33020/
+    \newcommand*\ListingFont{%
+        \usefont{T1}{fvm}{l}{n}\LSTFontSize\selectfont\lsstyle}
+    \newcommand*\InlineFont{%
+        \usefont{T1}{zlmtt}{l}{n}\TRMFontSize\selectfont\lsstyle}
 \fi
 
+% The following are used in fenched code blocks to emphasize or
+% highlight code. See Custom Indention section in the source mark down
+% file.
+
 \ifpdftex
-    % \newcommand*\CMDb{\usefont{T1}{lmtt}{b}{n}\TRMFontSize\selectfont\lsstyle}
-    \newcommand*{\CMDb}[1]{\usefont{T1}{lmtt}{b}{n}\TRMFontSize\selectfont\lsstyle{#1}}
+    \newcommand*\CMDb{\usefont{T1}{lmtt}{b}{n}\TRMFontSize\selectfont\lsstyle}
+    \newcommand*\OUTb{\usefont{T1}{lmtt}{b}{n}\TRMFontSize\selectfont\lsstyle}
+    \newcommand*\LSTb{\usefont{T1}{fvm}{b}{n}\smallrr\selectfont\lsstyle}
+
+    \newcommand*\CMDi{\usefont{T1}{lmtt}{m}{it}\TRMFontSize\selectfont\lsstyle}
+    \newcommand*\OUTi{\usefont{T1}{lmtt}{m}{it}\TRMFontSize\selectfont\lsstyle}
+    \newcommand*\LSTi{\usefont{T1}{fvm}{m}{it}\smallrr\selectfont\lsstyle}
+
+    \newcommand*\CMDe{\usefont{T1}{lmtt}{b}{it}\TRMFontSize\selectfont\lsstyle}
+    \newcommand*\OUTe{\usefont{T1}{lmtt}{b}{it}\TRMFontSize\selectfont\lsstyle}
+    \newcommand*\LSTe{\usefont{T1}{fvm}{b}{it}\smallrr\selectfont\lsstyle}
+\fi
+
+\ifLuaTeX
+    \newcommand*\CMDb{\usefont{T1}{lmtt}{b}{n}\TRMFontSize\selectfont\lsstyle}
     \newcommand*\OUTb{\usefont{T1}{lmtt}{b}{n}\TRMFontSize\selectfont\lsstyle}
     \newcommand*\LSTb{\usefont{T1}{fvm}{b}{n}\LSTFontSize\selectfont\lsstyle}
 
@@ -438,8 +600,8 @@ $endif$
     \newcommand*\CMDe{\usefont{T1}{lmtt}{b}{it}\TRMFontSize\selectfont\lsstyle}
     \newcommand*\OUTe{\usefont{T1}{lmtt}{b}{it}\TRMFontSize\selectfont\lsstyle}
     \newcommand*\LSTe{\usefont{T1}{fvm}{b}{it}\LSTFontSize\selectfont\lsstyle}
-
 \fi
+
 \ifxetex
     \newcommand*\CMDb{\ttfamily\TRMFontSize\selectfont\lsstyle}
     \newcommand*\OUTb{\ttfamily\TRMFontSize\selectfont\lsstyle}
@@ -457,17 +619,23 @@ $endif$
 \ifpdftex
     \newcommand{\Note}[1]{\ding{224}\space{#1}}
 \fi
+\ifLuaTeX
+    \newcommand{\Note}[1]{\ding{224}\space{#1}}
+\fi
 \ifxetex
     \newcommand{\Note}[1]{\ding{224}\enskip\texttt{#1}}
 \fi
+
+
 
 $if(listings)$
     % Handling UTF-8, try 'listingsutf8'
     % \usepackage{listings}
     \usepackage{listingsutf8}
-    % Package listings require fancyvrb right now.
+    % Package listings require fancyvrb
     \usepackage{fancyvrb}
-
+    % When a listing needs cannot be displayed using Markdown fenced code
+    % block syntax, this can be used:
 
 
     % Problem with hyphen being rendered too wide
@@ -495,29 +663,136 @@ $if(listings)$
         breakatwhitespace=true,
         postbreak=\mbox{\textcolor{red}{$$\hookrightarrow$$}\space},
         % Left margin of the listing (code)
-        xleftmargin=28pt
+        xleftmargin=14pt
     }
 
     \ifpdftex
         \lstdefinestyle{terminal}{
             style=common,
-            basicstyle=\TerminalFont,
+            basicstyle=\usefont{T1}{zlmtt}{l}{n}\TRMFontSize,
             numberstyle=\footnotesize\color{Gray50},
-            basewidth=0.504em,
-            % basewidth=0.58em,  % When using lmttc
-            % basewidth=0.58em,  % When using zlmtt light condensed
-            lineskip=1pt,
+            % Sets the width of a single character box for fixed and
+            % flexible column mode (both to the same value or
+            % individually).
+            basewidth={0.504em,0.45em},
+            lineskip=1pt
         }
-
-        \lstdefinestyle{listingcommon}{
+        \lstdefinestyle{listing}{
             style=common,
-            basicstyle=\ListingFont,
+            basicstyle=\usefont{T1}{fvm}{l}{n}\LSTFontSize,
             keywordstyle=\color{NavyBlue},
             stringstyle=\color{Brown},
             commentstyle=\color{Green},
             numberstyle=\footnotesize\color{Gray50},
-            basewidth=0.58em,
+            % Sets the width of a single character box for fixed and flexible
+            % column mode (both to the same value or individually).
+            basewidth={0.62em,0.45em},
+            lineskip=-1pt
+        }
+
+        %
+        % The following was created so defiinition lists texts can
+        % contain code blocks.
+        %
+
+        % Setup an isolated layout macro for margin alignment
+        \def\latexlistingmargin{%
+          \list{}{%
+            \leftmargin=14pt % Matches common style xleftmargin exactly
+            \rightmargin=0pt
+            \topsep=0.8em          % Matches aboveskip=0.8em
+            \partopsep=0pt
+            \parsep=0pt
+            \itemsep=0pt
+          }\item\relax
+        }
+        % Configure tracking using low-level def blocks for displaying LaTeX
+        % code blocks.
+        \def\latexlisting{%
+          \lineskiplimit=-\maxdimen
+          \lineskip=-1pt
+          \latexlistingmargin
+          \verbnobox[\usefont{T1}{fvm}{l}{n}\LSTFontSize]%
+        }
+        \def\endlatexlisting{%
+          \endverbnobox
+          \endlist
+          \vspace*{0.8em}        % Matches belowskip=0.8em
+        }
+        % Numbered variant setup
+        \def\latexlistingnum{%
+          \lineskiplimit=-\maxdimen
+          \lineskip=-1pt
+          \latexlistingmargin
+          \verbnumbox[\usefont{T1}{fvm}{l}{n}\LSTFontSize][\footnotesize\color{Gray50}]%
+        }
+        \def\endlatexlistingnum{%
+          \endverbnobox
+          \endlist
+          \vspace*{0.8em}        % Matches belowskip=0.8em
+        }
+
+
+        \lstset{
+            style=terminal,
+            basicstyle=\usefont{T1}{zlmtt}{l}{n}\normalsizerr,
+            fancyvrb=true,
+            frame=none,
+            fontadjust=true,
+            extendedchars=false,
+            keepspaces=true,
+            showstringspaces=false,
+            numbersep=15pt, % old value
+            numbersep=6pt,
+            escapechar=@,
+            % breakatwhitespace=true,
+            % Do not add the hook arrow in inline code
+            % See \lstdefinestyle{common} reference on adding the hook arrow
+            postbreak=
+        }
+
+    \fi
+    \ifLuaTeX
+
+        \lstdefinestyle{terminal}{
+            style=common,
+            basicstyle=\usefont{T1}{zlmtt}{l}{n}\TRMFontSize,
+            numberstyle=\footnotesize\color{Gray50},
+            % Sets the width of a single character box for fixed and
+            % flexible column mode (both to the same value or
+            % individually).
+            basewidth={0.504em,0.45em},
+            lineskip=1pt,
+        }
+        \lstdefinestyle{listing}{
+            style=common,
+            basicstyle=\usefont{T1}{fvm}{l}{n}\LSTFontSize,
+            keywordstyle=\color{NavyBlue},
+            stringstyle=\color{Brown},
+            commentstyle=\color{Green},
+            numberstyle=\footnotesize\color{Gray50},
+            % Sets the width of a single character box for fixed and flexible
+            % column mode (both to the same value or individually).
+            basewidth={0.62em,0.45em},
             lineskip=-1pt,
+        }
+        \lstset{
+            style=terminal,
+            % basicstyle=\usefont{T1}{zlmtt}{l}{n}\normalsizerr,
+            basicstyle=\ttfamily,
+            fancyvrb=true,
+            frame=none,
+            fontadjust=true,
+            extendedchars=false,
+            keepspaces=true,
+            showstringspaces=false,
+            numbersep=15pt, % old value
+            numbersep=6pt,
+            escapechar=@,
+            % breakatwhitespace=true,
+            % Do not add the hook arrow in inline code
+            % See \lstdefinestyle{common} reference on adding the hook arrow
+            postbreak=,
         }
     \fi
     \ifxetex
@@ -525,18 +800,16 @@ $if(listings)$
             style=common,
             basicstyle=\normalsize\ttfamily,
             numberstyle=\small\ttfamily\color{DimGray},
-            basewidth=0.54em,
             basewidth=0.58em,
             lineskip=0pt,
         }
 
-        \lstdefinestyle{listingcommon}{
+        \lstdefinestyle{listing}{
             style=common,
             basicstyle=\normalsize\ttfamily,
             keywordstyle=\color{NavyBlue},
             stringstyle=\color{Brown},
             commentstyle=\color{Green},
-            numberstyle=\small\ttfamily\color{DimGray},
             numberstyle=\small\ttfamily\color{DimGray},
             basewidth=0.54em,
             basewidth=0.58em,
@@ -545,16 +818,12 @@ $if(listings)$
     \fi
 
     \lstdefinestyle{syntax}{
-        style=listingcommon
-    }
-
-    \lstdefinestyle{listing}{
-        style=listingcommon
+        style=listing
     }
 
     \lstdefinestyle{listingcap}{
-        style=listingcommon,
-        aboveskip=0.7em,            % vertical space before the listing
+        style=listing,
+        aboveskip=0.7em,            % vertical space before the caption+listing
         belowskip=0.4em,            % vertical space after the listing
         % The following is the result of changing the same option values
         % for the other listing styles.
@@ -568,14 +837,21 @@ $if(listings)$
         framesep=2.25pt,
         % Frame and spacing within; 2pt is default.
         rulesep=2pt,
+        rulesep=0pt,
         framerule=0.1pt,
         framextopmargin=3.5pt,
         framexbottommargin=2.5pt,
         framexbottommargin=2.4pt,
-        framexleftmargin=6pt,
+        framexleftmargin=6pt, % old value
+        % The left frame is moved to the left of the source code
+        % by the margin amount.
+        framexleftmargin=12pt,
+        % Left margin of the listing (code)
+        xleftmargin=14pt,
         % Align the right listing frame with the right caption frame.
-        framexrightmargin=-3.5pt,       % old value using listing 1.8b
-        framexrightmargin=-4.5pt,
+        framexrightmargin=-3.5pt, % old value using listing 1.8b
+        framexrightmargin=-4.5pt, % old value from a4/letter setting
+        framexrightmargin=-2.0pt,
         rulecolor=\color{ListingCaptionColor},
     }
 
@@ -586,21 +862,8 @@ $if(listings)$
         xleftmargin=0ex,       % no indent
     }
 
-    \lstset{
-        fancyvrb=true,
-        style=terminal,
-        frame=none,
-        fontadjust=true,
-        extendedchars=false,
-        keepspaces=true,
-        showstringspaces=false,
-        numbersep=15pt,
-        escapechar=@,
-        % breakatwhitespace=true,
-        % Do not add the hook arrow in inline code
-        % See \lstdefinestyle{common} reference on adding the hook arrow
-        postbreak=,
-    }
+
+
 
     % https://github.com/jgm/pandoc/issues/4716
     % It says in the GitHub issues that this was fixed back in 2019
@@ -611,22 +874,24 @@ $if(listings)$
     % lstinputlisting which affects only texts other than in listings.
     %   \lst@AddToHook{TextStyle}{%
     %       \let\lst@basicstyle\normalsize\%
-    %       fontfamily{zi4}\selectfont}
+    %       fontfamily{fvm}\selectfont}
     % Ref: https://latex.org/forum/viewtopic.php?t=2072
+    % Choices:
+    % \large\fontfamily{cmtt}\selectfont}
+    % \normalsize\fontfamily{fvm}\selectfont}
     \ifpdftex
-        % Choices:
-        % \large\fontfamily{cmtt}\selectfont}
-        % \normalsize\fontfamily{fvm}\selectfont}
         \makeatletter
-        \lst@AddToHook{TextStyle}{%
-            \let\lst@basicstyle%
-            \small\usefont{T1}{zlmtt}{l}{n}\selectfont}
+        \lst@AddToHook{TextStyle}{\let\lstinline@basicstyle\ttfamily\relscale{2.0}}
+        \makeatother
+    \fi
+    \ifLuaTeX
+        \makeatletter
+        \lst@AddToHook{TextStyle}{\let\lstinline@basicstyle\ttfamily\relscale{2.0}}
         \makeatother
     \fi
     \ifxetex
         \makeatletter
-        \lst@AddToHook{TextStyle}{%
-            \let\lst@basicstyle\inlinettfont\selectfont}
+        \lst@AddToHook{TextStyle}{\let\lstinline@basicstyle\inlinettfont\selectfont}
         \makeatother
 
         % How to redefine a command
@@ -635,11 +900,20 @@ $if(listings)$
         \renewcommand{\texttt}[1]{\inlinettfont{#1}}
     \fi
 
+    % For sections and sub-sections
+    %
+    % TODO: Document this
+    \newcommand{\codesecone}[1]{{\relsize{+1.5}\texttt{#1}}}
+    \newcommand{\codesectwo}[1]{{\relsize{+0.99}\texttt{#1}}}
+    \newcommand{\codesecthree}[1]{{\relsize{+0.96}\texttt{#1}}}
+    \newcommand{\codesecfour}[1]{{\relsize{+0.91}\texttt{#1}}}
+    \newcommand{\codesecfive}[1]{{\relsize{+0.84}\texttt{#1}}}
 $endif$
 
 
 
-\DeclareCaptionFormat{listing}{\colorbox{ListingCaptionColor}{\parbox{0.9342\textwidth}{#1#2#3}}}
+% \DeclareCaptionFormat{listing}{\colorbox{ListingCaptionColor}{\parbox{0.9342\textwidth}{#1#2#3}}}
+\DeclareCaptionFormat{listing}{\colorbox{ListingCaptionColor}{\parbox{\textwidth-6pt}{#1#2#3}}}
 \captionsetup[lstlisting]{
     format=listing,
     labelfont={sf,bf,sc},
@@ -651,6 +925,7 @@ $endif$
     indention=0pt,
     % Left and right spacing outside of the caption box
     margin={20pt, 2pt},
+    margin={0pt, 0pt},
     % Between paragraph vertical spacing
     parskip=5pt,
     % Vertical position where the code listing frame will appear
@@ -669,8 +944,9 @@ $endif$
 \usepackage{tablefootnote}
 \usepackage{threeparttable}
 
-% Set vertical space between bottom of page text and start of footnote.
-% The default is \setfootins{\bigskipamount}{\bigskipamount}.
+% When using memoir
+    % Set vertical space between bottom of page text and start of footnote.
+    % The default is \setfootins{\bigskipamount}{\bigskipamount}.
 \setfootins{2em}{2em}
 
 % Vertical space between paragraphs in a single footnote
@@ -688,6 +964,10 @@ $endif$
 
 % Change footnote text font size other than footnotesize
 % \renewcommand{\footnotesize}{\small}
+
+% Allow verbatim texts in footnotes
+% Error: Undefined control sequence
+% \VerbatimFootnotes
 
 
 
@@ -758,11 +1038,6 @@ $endif$
 
 
 
-% Settings
-% ========
-
-
-
 % Paragraph
 % -----------------------------------------------------------------------------
 % Indention
@@ -822,9 +1097,8 @@ $endif$
 %      http://web.mit.edu/molly/Public/rsi2006/figtab.pdf
 %
 % Set default figure placement to htbp
-\makeatletter
 %
-%\def\fps@figure{htbp}
+%     \def\fps@figure{htbp}
 %
 % Prevent text from creeping between figures
 %
@@ -840,6 +1114,36 @@ $endif$
 % \makeatother
 
 
+
+\usepackage{etoolbox} % for \ifstrempty
+
+% Define a command to make side boxes with color and thickness and an
+% optional title string.
+\newcommand{\sidebox}[4]{%
+    % #1 = env name
+    % #3 = color for the vertical bar
+    % #4 = bar thickness
+    \newtcolorbox{#1}[1][]{enhanced,
+        breakable,
+        colback=white,
+        colback=#2!10,
+        colframe=white,
+        boxrule=0pt,
+        left=3mm,
+        borderline west={#3}{0pt}{#2},
+        fonttitle=\bfseries,
+%        coltitle=black,
+%        % Only insert title if #2 is not empty:
+%        title={\ifstrempty{#2}{##1}{#2\space\space\ ##1}},
+%        % Avoid extra space if title is empty:
+%        before title={\ifstrempty{#2}{}{\par\vspace{1.5mm}}},
+%        colbacktitle={\ifstrempty{#2}{}{#3!10}}
+    }%
+}
+
+% Define concrete environments
+\sidebox{iside}{cyan!80!black}{3pt}
+
 % Note-style text
 % https://tex.stackexchange.com/questions/474177/creating-a-note-section
 %
@@ -852,80 +1156,37 @@ $endif$
 %     Ramification
 %     Warning
 
-% \makeatletter
-% \NewDocumentCommand{\noteinfo}{+O{}+m}{%
-%   \begingroup
-%   \tcbset{%
-%     noteshift/.store in=\noteinfo@shift,
-%     noteshift=1.5cm
-%   }
-%   \begin{tcolorbox}[nobeforeafter,
-%     enhanced,
-%     sharp corners,
-%     top=1mm,
-%     bottom=1mm,
-%     toprule=1pt,
-%     bottomrule=1pt,
-%     leftrule=0pt,
-%     rightrule=0pt,
-%     colback=yellow!10,
-%     colframe=Khaki!50,
-%     #1,
-%     left skip=\noteinfo@shift,
-%     right skip=\noteinfo@shift,
-%     overlay={\node[right] (noteinfonode) at ([xshift=-\noteinfo@shift]frame.west) {\textbf{Note:}} ;},
-%     ]
-%     #2
-%   \end{tcolorbox}
-%   \endgroup
-%   }
-% \makeatother
-
-% \newtcolorbox{noteinfo}[1][]{%
-%   enhanced jigsaw,                      % better frame drawing
-%   borderline west={3pt}{0pt}{red},      % straight vertical line at the left edge
-%   sharp corners,                        % No rounded corners
-%   boxrule=0pt,                          % no real frame,
-%   fonttitle={\bfseries},
-%   coltitle={black},                     % Black colour for title
-%   title={Note:\quad \ },                     % Fixed title
-%   attach title to upper,                % Move the title into the box
-%   #1
-% }
-
-% https://tex.stackexchange.com/questions/657363/
-\newtcolorbox[auto counter,number within=section]{noteinfo}[2][]{%
-    borderline west={3pt}{0pt}{red},      % straight vertical line at the left edge
-    coltitle=black,
-    % title={{\bfseries Example~\thetcbcounter.}\quad#2},
-    title={{\bfseries Note~}\quad#2},
-    colback=black!5,
-    colframe=black!10,
-    coltext=green,
-    #1
+% Using tcolorbox package
+% Define a command to make side boxes with an automatic icon
+\newcommand{\sideboxwithicon}[4]{%
+% #1 = env name
+% #2 = icon command (e.g. \faInfoCircle)
+% #3 = color for the vertical bar
+% #4 = bar thickness
+    \newtcolorbox{#1}[1][]{enhanced,
+        breakable,
+        colback=white,
+        colback=#3!10,      % soft tint behind text
+        colframe=white,     % no border
+        boxrule=0pt,
+        left=3mm,           % space for the bar
+        borderline west={#4}{0pt}{#3},
+        fonttitle=\bfseries,
+        coltitle=black,
+        colbacktitle=#3!10, % soft tint behind title row
+        before title={\par\vspace{1.5mm}},
+        title={#2\space\space ##1}}%
 }
 
-\newtcolorbox[auto counter,number within=section]{notedanger}[2][]{%
-    borderline west={3pt}{0pt}{red},      % straight vertical line at the left edge
-    coltitle=black,
-    % title={{\bfseries Example~\thetcbcounter.}\quad#2},
-    title={{\bfseries Information~}\quad#2},
-    colback=black!5,
-    colframe=black!10,
-    coltext=red,
-    #1
-}
-
-\newtcolorbox[auto counter,number within=section]{notewarning}[2][]{%
-    borderline west={3pt}{0pt}{red},      % straight vertical line at the left edge
-    coltitle=black,
-    % title={{\bfseries Example~\thetcbcounter.}\quad#2},
-    title={{\bfseries Information~}\quad#2},
-    colback=black!5,
-    colframe=black!10,
-    coltext=orange,
-    #1
-}
+% Define concrete environments
+% TODO: Show examples of how to use here
+\sideboxwithicon{itodo}{\faClipboardCheck}{cyan!80!black}{3pt}
+\sideboxwithicon{inote}{\faInfoCircle}{blue!60!black}{3pt}
+\sideboxwithicon{itip}{\faLightbulb}{yellow!90!black}{3pt}
+\sideboxwithicon{iimportant}{\faExclamationCircle}{green!60!black}{3pt}
+\sideboxwithicon{iwarning}{\faExclamationTriangle}{orange!90!black}{3pt}
+\sideboxwithicon{icaution}{\faSkullCrossbones}{red!70!black}{3pt}
+\sideboxwithicon{ipitfall}{\faTimesCircle}{red!80!black}{3pt}
 
 
 
@@ -935,7 +1196,7 @@ $if(toc)$
     $if(toc-depth)$
         \setcounter{tocdepth}{$toc-depth$}
     $else$
-        \settocdepth{chapter}
+        \settocdepth{subsection}
     $endif$
 $endif$
 \renewcommand{\cftchapterfont}{\normalsize\bfseries}
@@ -957,6 +1218,11 @@ $endif$
 \setlength{\cftsectionnumwidth}{2.5em}
 \setlength{\cftsubsectionnumwidth}{3.5em}
 
+
+
+% Page Style
+% ----------
+
 % Using memoir class with fancyhdr may get compilation errors because both
 % define the \footruleskip command when loading. To avoid the error, the
 % command needs to be 'undefined' before fancyhdr is loaded but after memoir
@@ -968,17 +1234,19 @@ $endif$
 % For N of M page numbering
 % \usepackage{lastpage}
 
-% Allow verbatim texts in footnotes
-% Error: Undefined control sequence
-% \VerbatimFootnotes
 
-% Page Style
-% ----------
-\fancypagestyle{simple}{%
-    \fancyhead{}
-    \renewcommand{\headrulewidth}{0pt}
-}
-\setlength{\headheight}{15pt} % fixes \headheight warning
+
+% TODO: Show the page number at the bottom right side of the page.
+%
+% Set the page at the center of the footer
+% The page number is currently at the center. Tried to put it at the
+% bottom right side but the roman numeral pages is not printed at the
+% bottom right side. So, I reverted back to the default.
+% Added 20250819
+% \fancyfoot{} % clear the footer
+% \fancyfoot[C]{\thepage}
+
+
 
 % Chapter style
 % -----------------------------------------------------------------------------
@@ -996,8 +1264,8 @@ $endif$
             \chapnumfont \thechapter\quad%
         \fi%
     }
-    \renewcommand*{\chapnumfont}{\fontsize{14pt}{16.8pt}\bfseries}
-    \renewcommand*{\chaptitlefont}{\fontsize{14pt}{16.8pt}\bfseries}
+    \renewcommand*{\chapnumfont}{\Large\bfseries}
+    \renewcommand*{\chaptitlefont}{\Large\bfseries}
     % The following commands concatenate the chapter number and chapter title
     \renewcommand*{\printchaptertitle}[1]{\chaptitlefont ##1}
     \renewcommand{\afterchapternum}{}
@@ -1020,54 +1288,6 @@ $endif$
 \titlespacing*{\subparagraph}{0pt}{1ex}{1ex}
 
 \setsecnumdepth{subparagraph}
-
-
-
-% Hyperlinks
-% ==========
-% Recommended to the last loaded package because it redefines many
-% LaTeX commands.
-
-% When using hyperref with footmisc, the footmisc documentation recommends
-% turning hyperlinks from footnote marks to the corresponding footnote body.
-% Package footmisc version 5.5b dated June 6, 2011.
-$if(is_draft)$
-\usepackage[colorlinks=true,hyperfootnotes=false]{hyperref}
-$else$
-\usepackage[colorlinks=false,hyperfootnotes=false]{hyperref}
-$endif$
-\hypersetup{
-    $if(title-meta)$
-        pdftitle={$title-meta$},
-    $endif$
-    $if(author-meta)$
-        pdfauthor={$author-meta$},
-    $endif$
-    $if(keywords)$
-        pdfkeywords={$for(keywords)$$keywords$$sep$, $endfor$},
-    $endif$
-    $if(colorlinks)$
-        colorlinks=true,
-        linkcolor=$if(linkcolor)$$linkcolor$$else$Maroon$endif$,
-        citecolor=$if(citecolor)$$citecolor$$else$Blue$endif$,
-        urlcolor=$if(urlcolor)$$urlcolor$$else$Blue$endif$,
-    $else$
-        % Remove the border placed around a URL.
-        % Ref: LaTeX, Wikibooks, June 18, 2016.
-        pdfborder={0 0 0},
-    $endif$
-    bookmarks=true,
-    pdftoolbar=true,            % show Acrobat’s toolbar?
-    pdfmenubar=true,            % show Acrobat’s menu?
-    pdfstartview={null null 100},
-    breaklinks=true
-}
-\usepackage{bookmark}
-% Don't use monospace font for URLs.
-% Note: The hyperref package shows the URL using monospace font.
-\urlstyle{same}
-% Avoid problems with \sout in headers with hyperref:
-\pdfstringdefDisableCommands{\renewcommand{\sout}{}}
 
 
 
@@ -1112,7 +1332,7 @@ $if(title)$
     \vspace*{1.75in}
     \begin{flushright}
         \ifxetex \mytitlefont \fi
-        {\fontsize{22pt}{26pt}\textbf{$title$}}\\
+        {\Largerr\textbf{$title$}}\\
         \ifpdftex
             \vspace*{0.7em}
         \fi
@@ -1120,7 +1340,7 @@ $if(title)$
             \vspace*{1em}
         \fi
         $if(subtitle)$
-            {\fontsize{18pt}{20pt}\textbf{$subtitle$}}\\
+            {\Largerr\textbf{$subtitle$}}\\
         $else$
             % Lessen vertical space before the client text
             % Otherwise, it will appear a little bit lower
@@ -1128,47 +1348,46 @@ $if(title)$
         $endif$
         $if(client)$
             $if(subtitle)$
-                \vspace*{0.7em}
+                \vspace*{0.9em}
             $endif$
-            {\fontsize{18pt}{20pt}\textbf{$client$}}\\
+            {\Largerr\textbf{$client$}}\\
         $endif$
 
         \vspace*{0.7em}
         \noindent\textcolor{DimGray}{\rule{\textwidth}{1pt}}
         \vspace*{0.0em}
 
-        $if(type)$
-            {\fontsize{16pt}{20pt}\textrm{$type$}}\\[0.7em]
+        $if(doctype)$
+            {\normalsizerrr\textnormal{$doctype$}}\\[0.2em]
         $endif$
         $if(version)$
             % Negative space for adjustment only.
             % The version text seems to be a bit low under the line
-            \vspace*{-0.2em}
+            \vspace*{0.1em}
             % Add 'Draft' text on document version number
             % if the document class option 'draft' is specified
             % \ifoptiondraft{Draft}{}\space $version$\\
-            {\fontsize{12pt}{16pt}\textrm{\ifoptiondraft{Draft}{}\space $version$}}\\
-            \vspace*{0.7em}
+            {\normalsizerrr\textnormal{\ifoptiondraft{Draft}{}\space $version$}}\\[0.2em]
+            % \vspace*{0.5em}
         $endif$
-        {\fontsize{12pt}{16pt}\textrm{$date$}}\\[0.7em]
-
+        {\normalsizerr\textnormal{$date$}}\\[0.2em]
         \vspace*{1.75in}
         $if(author)$
             $if(author_heading)$
-                {\fontsize{12pt}{14pt}\textrm{$author_heading$}}\\[1em]
+                {\normalsizerr\textnormal{$author_heading$}}\\[1em]
             $endif$
             $for(author)$
                 $if(author.name)$
                     \vspace*{1.4em}
-                    {\fontsize{12pt}{14pt}\textbf{$author.name$}}\\[0.2em]
+                    {\normalsizerr\textbf{$author.name$}}\\[0.2em]
                     $if(author.title)$
-                        {\fontsize{11pt}{13pt}\textrm{$author.title$}}\\[0.2em]
+                        {\normalsizerr\textnormal{$author.title$}}\\[0.2em]
                     $endif$
                     $if(author.company)$
-                        {\fontsize{11pt}{13pt}\textrm{$author.company$}}\\[0.2em]
+                        {\normalsizerr\textnormal{$author.company$}}\\[0.2em]
                     $endif$
                     $if(author.email)$
-                        {\fontsize{11pt}{13pt}\textrm{$author.email$}}\\
+                        {\normalsizerr\textnormal{$author.email$}}\\
                     $endif$
                 $endif$
             $endfor$
@@ -1178,7 +1397,7 @@ $if(title)$
         % https://latex.org/forum/viewtopic.php?t=13428
         \vspace{\fill}
         $if(distribution)$
-            {\fontsize{10pt}{13pt}\textrm{$distribution$}}
+            {\normalsize\textnormal{$distribution$}}
         $endif$
     \end{flushright}
 $endif$
@@ -1186,6 +1405,8 @@ $endif$
 
 
 \frontmatter
+
+
 
 %
 % Copyright
@@ -1197,8 +1418,9 @@ $if(with_copyright)$
         $if(subtitle)$
             {\\\itshape $subtitle$}
         $endif$
+        \hfill\newline
         $if(version)$
-            {\normalsize\ifoptiondraft{Draft}{}\\$version$}
+            {\normalsize\textnormal{\ifoptiondraft{Draft}{}\space $version$}}
         $endif$
         \hfill\newline
         $if(author)$
@@ -1240,10 +1462,15 @@ $if(with_copyright)$
             \normalsize PDF file created using XeTeX %
                 \the\eTeXversion\eTeXrevision-%
                 \the\XeTeXversion\XeTeXrevision\space on \DTMnow.
-        \else
+        \fi
+        \ifpdftex
             \normalsize PDF file created using pdfTeX %
                 \the\eTeXversion\eTeXrevision-%
                 \the\pdftexversion.\pdftexrevision\space on \DTMnow.
+        \fi
+        \ifLuaTeX
+            \normalsize PDF file created using pdfTeX %
+                \the\luatexversion.\luatexrevision\ (\luatexbanner)
         \fi
     \end{flushleft}
     \pagebreak
@@ -1256,50 +1483,69 @@ $endif$
 % Table of contents
 %
 $if(toc)$
-{
-    \settocdepth{subsection}
     \cleardoublepage
+    \thispagestyle{simple}
     \begin{KeepFromToc} % Hide the ToC page entry in the ToC
-        \vspace*{-7ex}
-        \tableofcontents
+       \vspace*{-7ex}
+       \tableofcontents
     \end{KeepFromToc}
-    \pagebreak
-    \cleardoublepage
-}
 $endif$
 
 
 
 $if(lot)$
+\cleardoublepage
+\thispagestyle{empty}
 \vspace*{-7ex}
 \listoftables
-\pagebreak
-\cleardoublepage
 $endif$
 
 
 
 $if(lof)$
+\cleardoublepage
+\thispagestyle{empty}
 \vspace*{-7ex}
 \listoffigures
-\pagebreak
-\cleardoublepage
 $endif$
 
 
 
 $for(include-before)$
+\cleardoublepage
+\thispagestyle{plain}
 \vspace*{-7ex}
 $include-before$
-\pagebreak
-\cleardoublepage
 $endfor$
 
 
 
 \mainmatter
 
-\pagestyle{simple}
+
+
+% Page Style
+% ----------
+\pagestyle{fancy}
+\fancyhead{} % clear all header fields
+\fancyhead[L]{$title$}
+\fancyhead[C]{}
+\fancyhead[R]{\thepage}
+% Add vertical spacing for the header text and header rule
+\makeatletter
+\renewcommand{\headrule}{%
+  \vspace{4pt} % extra space before the rule
+  \hrule height 0.4pt % thickness of the rule
+  % \vspace{-2pt} % adjust spacing after the rule if needed
+}
+\makeatother
+% Header and body text vertical space
+\setlength{\headsep}{20pt} % default ~12pt
+\fancyfoot{} % clear all footer fields
+\setlength{\headheight}{15pt} % fixes \headheight warning
+
+
+
 \vspace*{-7ex}
 $body$
 \pagebreak
@@ -1308,6 +1554,8 @@ $body$
 
 
 \appendix
+
+
 
 $for(include-after)$
 \vspace*{-7ex}
@@ -1319,6 +1567,8 @@ $endfor$
 
 
 \backmatter
+
+
 
 $if(natbib)$
     $if(bibliography)$
