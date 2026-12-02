@@ -85,8 +85,13 @@ void preprocessTexImages(string inputDir, string imageListPath, bool debugMode, 
     foreach (rel; readListEntries(imageListPath)) {
         string fullPath = buildNormalizedPath(buildPath(inputDir, rel));
         if (!exists(fullPath)) {
-            echoWarn("Image TeX file not found, skipping: " ~ rel);
-            continue;
+            string inTexImgDir = buildNormalizedPath(buildPath(texImgDir, rel));
+            if (exists(inTexImgDir)) {
+                fullPath = inTexImgDir;
+            } else {
+                echoWarn("Image TeX file not found, skipping: " ~ rel);
+                continue;
+            }
         }
         validTexFiles ~= fullPath;
     }
