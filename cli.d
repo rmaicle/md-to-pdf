@@ -64,7 +64,6 @@ immutable string[] VALID_FONT_SIZES = ["6", "7", "8", "9", "10", "11", "12"];
 Options parseCliOptions(ref string[] args) {
     Options opt;
     string paperAlias;
-    bool noImageSingular = false;
 
     auto helpInfo = getopt(
         args,
@@ -82,7 +81,6 @@ Options parseCliOptions(ref string[] args) {
         "no-copyright",   "Exclude copyright block", &opt.noCopyright,
         "no-frontmatter", "Exclude frontmatter files", &opt.noFrontmatter,
         "no-images",      "Skip LaTeX image generation", &opt.noImages,
-        "no-image",       "Skip LaTeX image generation", &noImageSingular,
         "no-lof",         "Exclude List of Figures", &opt.noLof,
         "no-lot",         "Exclude List of Tables", &opt.noLot,
         "no-toc",         "Exclude Table of Contents", &opt.noToc,
@@ -108,7 +106,6 @@ Options parseCliOptions(ref string[] args) {
         return opt;
     }
 
-    if (noImageSingular) opt.noImages = true;
     if (paperAlias.length > 0) opt.paperSize = paperAlias;
 
     opt.pdfEngine = opt.pdfEngine.toLower;
