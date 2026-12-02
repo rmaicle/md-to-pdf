@@ -82,7 +82,7 @@ void runBuildPipeline(
         "--number-sections",
         "--metadata=fontsize:" ~ opt.fontSize,
         "--variable=graphics-path:" ~ inputDir,
-        "--toc-depth=" ~ opt.tocDepth,
+        "--metadata=toc-depth:" ~ opt.tocDepth,
         "--syntax-highlighting=idiomatic"
     ];
     if (exists(PANDA_LUA))      pOpts ~= "--lua-filter=" ~ PANDA_LUA;
