@@ -8,6 +8,7 @@ module main;
 import std.datetime.stopwatch : AutoStart, StopWatch;
 import std.file : exists, getcwd, mkdirRecurse;
 import std.path : absolutePath, baseName, buildNormalizedPath, buildPath, dirName;
+import std.path : absolutePath, baseName, buildNormalizedPath, buildPath, dirName, setExtension, stripExtension, expandTilde;
 import std.process : execute;
 import std.regex : matchFirst, regex;
 import std.stdio : writefln, writeln;
@@ -67,10 +68,16 @@ int main(string[] args) {
         string tplPath = opt.templateFile;
         if (dirName(tplPath) == ".") {
             string localTpl  = buildPath(inputDir, tplPath);
+            string userTpl   = buildPath(expandTilde("~/.local/share"), tplPath);
             string globalTpl = buildPath(DEFAULT_TPL_DIR, tplPath);
-            if (exists(localTpl))       tplPath = localTpl;
-            else if (exists(globalTpl)) tplPath = globalTpl;
-            else {
+
+            if (exists(localTpl)) {
+                tplPath = localTpl;
+            } else if (exists(userTpl)) {
+                tplPath = userTpl;
+            } else if (exists(globalTpl)) {
+                tplPath = globalTpl;
+            } else {
                 echoError("Validation Failed: Template '" ~ tplPath ~ "' could not be resolved.");
                 return 1;
             }
