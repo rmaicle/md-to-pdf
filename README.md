@@ -83,8 +83,7 @@ make clean                              # Remove local build artifacts
 
 ## Directory & File Conventions
 
-Document directories use a standardized `nn-nn-` hyphen-separated naming
-convention so folders and files sort naturally in Table of Contents order:
+Document directories use a standardized `nn-nn-` hyphen-separated naming convention so folders and files sort naturally in Table of Contents order:
 
 ```text
 dev-guide/
@@ -99,34 +98,27 @@ dev-guide/
 │   └── 01-03-initial-configuration.md
 ├── 99-00-appendix/
 │   └── 99-01-bm-terminal-output.md   # Backmatter / appendix chapters
+├── images/                           # Static images (.jpeg, .png, .eps) & standalone TikZ .tex sources
+├── tex-images/                       # Auto-generated build cache for compiled .tex vector graphics
 ├── listings/                         # (Optional) External source code files included in listings
-├── tex-images/                       # Standalone TikZ/LaTeX .tex diagram sources & cached renders
 └── template_doc.tex                  # (Optional) Document-specific LaTeX template override
 ```
 
 - **`markdownlist.txt`**:
   - Lists relative paths to Markdown files in build order.
-  - **Frontmatter**: Any path inside a `*-frontmatter/` directory or containing
-    an `fm-` tag (e.g., `00-01-fm-preface.md`) is compiled before the main body.
-  - **Backmatter**: Any path inside a `*-backmatter/` or `*-appendix/`
-    directory, or containing a `bm-` tag (e.g., `99-01-bm-appendix.md`),
-    is compiled after the main body.
-  - **Comments & Skips**: Blank lines, `#` comments (full-line or inline),
-    and lines prefixed with `x ` are ignored.
-- **`imagelist.txt` & `tex-images/`**:
-  - Lists standalone `.tex` files (such as `\documentclass[convert={density=600,outext=.png}]{standalone}`
-    TikZ diagrams) to be compiled into `tex-images/`.
-  - Paths resolve relative to the document root first and automatically
-    fall back to `tex-images/`.
+  - **Frontmatter**: Any path inside a `*-frontmatter/` directory or containing an `fm-` tag (e.g., `00-01-fm-preface.md`) is compiled before the main body.
+  - **Backmatter**: Any path inside a `*-backmatter/` or `*-appendix/` directory, or containing a `bm-` tag (e.g., `99-01-bm-appendix.md`), is compiled after the main body.
+  - **Comments & Skips**: Blank lines, `#` comments (full-line or inline), and lines prefixed with `x ` are ignored.
+- **`images/`, `imagelist.txt` & `tex-images/`**:
+  - Place both static images (`.jpeg`, `.png`, `.eps`) and standalone TikZ/LaTeX `.tex` diagram sources inside `images/`.
+  - Reference static images in Markdown as `![Caption](images/example.jpeg)` (omit any leading `./` so `\graphicspath` and `TEXINPUTS` resolve them cleanly when building into `<project.root>/build/doc`).
+  - List standalone `.tex` diagram files in `imagelist.txt` (e.g., `images/build-pipeline.tex`); `mdtopdf` compiles them in parallel and caches the resulting `.pdf`/`.png` assets in `tex-images/`.
 - **`listings/`**:
-  - Dedicated directory for external source code files referenced in
-    `\lstinputlisting`.
-  - Reference files as `{listings/example.cpp}` or `{example.cpp}` **without**
-    a leading `./` (TeX's `kpathsea` treats `./` as relative to the `build/doc/`
-    output directory and bypasses `TEXINPUTS`).
-
+  - Dedicated directory for external source code files referenced in `\lstinputlisting`.
+  - Reference files as `{listings/example.cpp}` or `{example.cpp}` **without** a leading `./` (TeX's `kpathsea` treats `./` as relative to the `build/doc/` output directory and bypasses `TEXINPUTS`).
 - **`template_doc.tex`**:
   - Resolved in priority order from `./`, `~/.local/share/`, then `/usr/local/share/`.
+
 
 ### Sample `markdownlist.txt`
 

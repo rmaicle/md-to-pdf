@@ -121,13 +121,15 @@ void preprocessTexImages(string inputDir, string imageListPath, bool debugMode, 
             echoWarn("pdflatex reported issues rendering " ~ baseName(texPath));
         }
 
-        foreach (ext; [".aux", ".log", ".pdf", ".png"]) {
-            string artifact = buildPath(texWorkDir, bname ~ ext);
-            if (exists(artifact)) {
-                string dest = buildPath(texImgDir, bname ~ ext);
-                if (exists(dest)) remove(dest);
-                copy(artifact, dest);
-                remove(artifact);
+        if (texWorkDir != texImgDir) {
+            foreach (ext; [".aux", ".log", ".pdf", ".png"]) {
+                string artifact = buildPath(texWorkDir, bname ~ ext);
+                if (exists(artifact)) {
+                    string dest = buildPath(texImgDir, bname ~ ext);
+                    if (exists(dest)) remove(dest);
+                    copy(artifact, dest);
+                    remove(artifact);
+                }
             }
         }
     }

@@ -81,6 +81,7 @@ void runBuildPipeline(
         "--top-level-division=chapter",
         "--number-sections",
         "--metadata=fontsize:" ~ opt.fontSize,
+        "--variable=graphics-path:" ~ inputDir,
         "--toc-depth=" ~ opt.tocDepth,
         "--syntax-highlighting=idiomatic"
     ];
@@ -119,7 +120,10 @@ void runBuildPipeline(
         optionalBuildArgs ~= "--include-after-body=" ~ texf;
     }
 
-    string resourcePath = inputDir ~ ":" ~ buildPath(inputDir, "tex-images");
+    string imagesDir    = buildPath(inputDir, "images");
+    string texImagesDir = buildPath(inputDir, "tex-images");
+    string listingsDir  = buildPath(inputDir, "listings");
+    string resourcePath = inputDir ~ ":" ~ imagesDir ~ ":" ~ texImagesDir;
 
     // 2. Generate standalone .tex via Pandoc
     auto swLatex = StopWatch(AutoStart.yes);
