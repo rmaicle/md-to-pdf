@@ -26,23 +26,30 @@ int main(string[] args) {
         auto opt = parseCliOptions(args);
         if (opt.helpWanted) return 0;
 
+        // Pandoc verification block
         string program = "pandoc";
-        if (opt.useLatest && findExecutable("pandoc-latest").length > 0) {
-            program = "pandoc-latest";
+        string programPath = "";
+        if (opt.useLatest) {
+            programPath = findExecutable("pandoc-latest");
+            if (programPath.length > 0) program = "pandoc-latest";
         }
-        if (findExecutable(program).length == 0) {
+        if (programPath.length == 0) {
+            programPath = findExecutable("pandoc");
+        }
+        if (programPath.length == 0) {
             echoError("Pandoc not found. Download program from pandoc.org");
             return 1;
         }
-
-        auto verRes = execute([program, "--version"]);
+        auto verRes = execute([programPath, "--version"]);
         if (verRes.status == 0) {
             auto lines = verRes.output.split("\n");
             auto tokens = lines.length > 0 ? lines[0].split(" ") : [];
-            if (tokens.length >= 2 &&
-                (tokens[1].matchFirst(regex(`^3\.2\.[1-9]`)) ||
-                 tokens[1].matchFirst(regex(`^3\.[3-9]`)))) {
-                writeln(`Note: Ensure \pandocbounded macro is safely configured in your custom template layouts.`);
+            if (tokens.length >= 2) {
+                writefln("Using %s %s (%s)", program, tokens[1], programPath);
+                if (tokens[1].matchFirst(regex(`^3\.2\.[1-9]`)) ||
+                    tokens[1].matchFirst(regex(`^3\.[3-9]`))) {
+                    writeln(`Note: Ensure \pandocbounded macro is safely configured in your custom template layouts.`);
+                }
             }
         }
 
