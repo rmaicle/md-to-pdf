@@ -23,6 +23,45 @@ options, run:
 mdtopdf --help
 ```
 
+## Reproducible Builds
+
+By default, non-draft `mdtopdf` runs compile with the LaTeX `final` class option using your current system clock for PDF metadata and `\DTMnow` colophon timestamps. To produce byte-for-byte identical release PDFs across machines and rebuilds, pass `--final`:
+
+```bash
+# Reproducible build using the latest Git commit touching the document folder (default)
+mdtopdf --final dev-g
+
+# Reproducible build using the latest Git commit across the entire repository (HEAD)
+mdtopdf --final --repo-epoch dev-g
+
+# Reproducible build pinned to an explicit Unix timestamp
+SOURCE_DATE_EPOCH=1735689600 mdtopdf --final dev-g
+```
+
+### How `SOURCE_DATE_EPOCH` Is Resolved
+
+When `--final` is enabled, `mdtopdf` sets `FORCE_SOURCE_DATE=1` and resolves `SOURCE_DATE_EPOCH` in the following priority order:
+
+1. **Environment Variable:** Uses `SOURCE_DATE_EPOCH` from the shell environment if already set.
+2. **Git Commit Timestamp:**
+   - **Folder-scoped (default):** Queries `git log -1 --format=%ct -- .` inside the document directory so unrelated commits elsewhere in the repository do not alter the PDF hash.
+   - **Repo-wide (`--repo-epoch`):** Queries `git log -1 --format=%ct` at `HEAD` for synchronized monorepo releases.
+3. **Fallback:** Defaults to `0` (`1970-01-01 00:00:00 UTC`) when building outside a Git repository.
+
+### Generating `SOURCE_DATE_EPOCH` Values
+
+```bash
+date +%s                                # Current time in Unix epoch seconds
+date -u -d "2025-01-01 00:00:00" +%s    # Specific UTC date and time (1735689600)
+date -d "2026-12-03 22:30:00 +0800" +%s # Specific local date and time
+git log -1 --format=%ct                 # Latest Git commit timestamp
+git log -1 --format=%ct v1.0.0          # Timestamp of a specific Git tag
+date -u -d @1735689600                  # Convert an epoch value back to UTC date
+```
+
+*(Note: `--draft` and `--final` are mutually exclusive.)*
+
+
 ## Features
 
 - **Parallel & Incremental Builds:** Renders standalone TeX vector diagrams

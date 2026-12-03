@@ -1335,6 +1335,14 @@ $endif$
 % according to the datetime2 package information.
 \usepackage[showisoZ=true]{datetime2}
 
+% Deterministic PDF trailer ID when SOURCE_DATE_EPOCH / FORCE_SOURCE_DATE is active
+\ifpdftex
+    \ifdefined\pdftrailerid
+        \pdftrailerid{}
+    \fi
+\fi
+
+
 
 
 %\makeindex
@@ -1497,18 +1505,13 @@ $if(with_copyright)$
             \normalsize $source$\\[1.2em]
         $endif$
         \ifxetex
-            \normalsize PDF file created using XeTeX %
-                \the\eTeXversion\eTeXrevision-%
-                \the\XeTeXversion\XeTeXrevision\space on \DTMnow.
+            \normalsize Typeset using XeTeX \the\XeTeXversion\XeTeXrevision\space on \DTMnow.
         \fi
         \ifpdftex
-            \normalsize PDF file created using pdfTeX %
-                \the\eTeXversion\eTeXrevision-%
-                \the\pdftexversion.\pdftexrevision\space on \DTMnow.
+            \normalsize Typeset using pdfTeX \the\pdftexversion.\pdftexrevision\space on \DTMnow.
         \fi
         \ifLuaTeX
-            \normalsize PDF file created using pdfTeX %
-                \the\luatexversion.\luatexrevision\ (\luatexbanner)
+            \normalsize Typeset using LuaTeX \the\luatexversion.\luatexrevision\space on \DTMnow.
         \fi
     \end{flushleft}
     \pagebreak

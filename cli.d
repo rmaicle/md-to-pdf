@@ -28,33 +28,35 @@ void echoDebug(bool enabled, string label, string info = "") {
 }
 
 struct Options {
-    string paperSize      = "a4";
-    string fontSize       = "10";
-    string markdownFile   = "markdownlist.txt";
-    string imageFile      = "imagelist.txt";
-    string templateFile   = "template_doc.tex";
-    string pdfEngine      = "pdflatex";
-    string tocDepth       = "2";
-    string outputDir      = "";
-    string outputFile     = "";
-    string targetDocArg   = "";
+    string paperSize       = "a4";
+    string fontSize        = "10";
+    string markdownFile    = "markdownlist.txt";
+    string imageFile       = "imagelist.txt";
+    string templateFile    = "template_doc.tex";
+    string pdfEngine       = "pdflatex";
+    string tocDepth        = "2";
+    string outputDir       = "";
+    string outputFile      = "";
+    string targetDocArg    = "";
 
-    bool debugMode        = false;
-    bool draft            = false;
-    bool manuscript       = false;
-    bool showFrame        = false;
-    bool latexOutput      = false;
-    bool latexOnlyOutput  = false;
-    bool noImages         = false;
-    bool noBackmatter     = false;
-    bool noFrontmatter    = false;
-    bool noCopyright      = false;
-    bool noToc            = false;
-    bool noLof            = false;
-    bool noLot            = false;
-    bool useLatest        = false;
-    bool cleanCache       = false;
-    bool helpWanted       = false;
+    bool debugMode         = false;
+    bool draft             = false;
+    bool reproducibleFinal = false;
+    bool repoEpoch         = false;
+    bool manuscript        = false;
+    bool showFrame         = false;
+    bool latexOutput       = false;
+    bool latexOnlyOutput   = false;
+    bool noImages          = false;
+    bool noBackmatter      = false;
+    bool noFrontmatter     = false;
+    bool noCopyright       = false;
+    bool noToc             = false;
+    bool noLof             = false;
+    bool noLot             = false;
+    bool useLatest         = false;
+    bool cleanCache        = false;
+    bool helpWanted        = false;
 }
 
 immutable string[] VALID_ENGINES    = ["pdflatex", "xelatex"];
@@ -70,6 +72,8 @@ Options parseCliOptions(ref string[] args) {
         config.bundling,
         "debug",          "Enable debug mode (retain temporary files)", &opt.debugMode,
         "draft",          "Compile as draft version", &opt.draft,
+        "final",          "Compile reproducible release build using SOURCE_DATE_EPOCH", &opt.reproducibleFinal,
+        "repo-epoch",     "Use repo-wide HEAD commit timestamp instead of doc folder for --final", &opt.repoEpoch,
         "ms",             "Compile as manuscript version", &opt.manuscript,
         "engine",         "PDF engine (pdflatex, xelatex); default: pdflatex", &opt.pdfEngine,
         "font-size",      "Base font size (6..12); default: 10", &opt.fontSize,
@@ -102,8 +106,30 @@ Options parseCliOptions(ref string[] args) {
             "Usage:\n  mdtopdf [doc-id | target_dir] [options...]\n\nOptions:",
             helpInfo.options
         );
+        writeln(
+            "\nExamples:\n" ~
+            "  mdtopdf                                              Build document in current directory\n" ~
+            "  mdtopdf dev-g                                        Match partial directory name (e.g., dev-guide)\n" ~
+            "  mdtopdf --draft dev-g                                Fast single-pass draft build\n" ~
+            "  mdtopdf --latex-only                                 Generate standalone .tex file only\n" ~
+            "  mdtopdf --clean dev-g                                Force rebuild of cached tex-images\n" ~
+            "  mdtopdf --final dev-g                                Reproducible build (doc folder Git timestamp)\n" ~
+            "  mdtopdf --final --repo-epoch dev-g                   Reproducible build (repo-wide HEAD timestamp)\n" ~
+            "  SOURCE_DATE_EPOCH=1735689600 mdtopdf --final dev-g   Reproducible build with explicit Unix epoch\n" ~
+            "Generating SOURCE_DATE_EPOCH:\n" ~
+            "  date +%s                                             Current time in Unix epoch seconds\n" ~
+            "  date -u -d \"2025-01-01 00:00:00\" +%s                 Specific UTC date/time\n" ~
+            "  git log -1 --format=%ct                              Latest Git commit timestamp\n" ~
+            "  date -u -d @1735689600                               Convert an epoch value back to UTC date"
+
+
+        );
         opt.helpWanted = true;
         return opt;
+    }
+
+    if (opt.draft && opt.reproducibleFinal) {
+        throw new Exception("Cannot specify both --draft and --final.");
     }
 
     if (paperAlias.length > 0) opt.paperSize = paperAlias;

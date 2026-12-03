@@ -9,6 +9,7 @@ import std.path : baseName, buildNormalizedPath, buildPath, dirName, setExtensio
 import std.process : Config, environment, execute, spawnProcess, wait;
 import std.regex : matchFirst, regex;
 import std.stdio : stderr, stdin, stdout, writefln, writeln;
+import std.string : strip;
 
 import cli : Options, formatDuration;
 import preprocess : readListEntries;
@@ -154,6 +155,14 @@ void runBuildPipeline(
             "TEXINPUTS": ".:" ~ resourcePath ~ ":" ~ listingsPath ~ ":" ~ existingTexInputs
         ];
 
+        if (opt.reproducibleFinal) {
+            string epoch = resolveSourceDateEpoch(inputDir, opt.repoEpoch);
+            texEnv["SOURCE_DATE_EPOCH"] = epoch;
+            texEnv["FORCE_SOURCE_DATE"] = "1";
+            writefln("Reproducible build enabled (%s, SOURCE_DATE_EPOCH=%s)",
+                     opt.repoEpoch ? "repo-wide" : "folder-scoped", epoch);
+        }
+
         int maxPasses = opt.draft ? 1 : 3;
         for (int pass = 1; pass <= maxPasses; pass++) {
             passesRun = pass;
@@ -191,4 +200,21 @@ void runBuildPipeline(
     if (!opt.latexOnlyOutput) {
         writefln("  [Step] %s (%d pass): %s", opt.pdfEngine, passesRun, formatDuration(pdfTime));
     }
+}
+
+string resolveSourceDateEpoch(string inputDir, bool repoWide) {
+    string envEpoch = environment.get("SOURCE_DATE_EPOCH", "");
+    if (envEpoch.length > 0) {
+        return envEpoch;
+    }
+
+    string[] gitCmd = repoWide
+        ? ["git", "log", "-1", "--format=%ct"]
+        : ["git", "log", "-1", "--format=%ct", "--", "."];
+
+    auto gitRes = execute(gitCmd, null, Config.none, size_t.max, inputDir);
+    if (gitRes.status == 0 && gitRes.output.strip.length > 0) {
+        return gitRes.output.strip;
+    }
+    return "0";
 }
