@@ -1,5 +1,43 @@
+# D compiler & Makefile build artifacts
+build/
+*.o
+*.obj
+mdtopdf
+
+# Generated document outputs
 *.pdf
+!cc_by_nc_sa_40.pdf
 
-# Source markdown file directory
-source/**
+# LaTeX intermediate & log files
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.idx
+*.ilg
+*.ind
+*.lof
+*.log
+*.lot
+*.nav
+*.out
+*.snm
+*.synctex.gz
+*.toc
+*-eps-converted-to.pdf
 
+# Temporary Pandoc-generated .tex fragments & standalone outputs in docs/
+docs/**/*.tex
+!docs/**/images/*.tex
+
+# Cached standalone TeX vector graphics
+tex-images/
+
+# OS & editor files
+.DS_Store
+*.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace
