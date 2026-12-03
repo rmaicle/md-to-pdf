@@ -1,12 +1,12 @@
 ﻿# Build mdtopdf:
 #   make install
 #   make install clean
+#   make docs
 #
-# Fetch pandoc from GitHub
+# Fetch pandoc from GitHub:
 #   make install-pandoc                     # Fetches and installs the latest Pandoc release as pandoc-latest
-#   make PANDOC_VER=3.8.2 install-pandoc    # Installs a specific Pandoc version
+#   make PANDOC_VER=3.14 install-pandoc     # Installs a specific Pandoc version
 #   make uninstall-pandoc                   # Removes pandoc-latest and its man page
-
 
 DC       ?= dmd
 DFLAGS   ?= -O -release -inline
@@ -16,21 +16,22 @@ SHAREDIR ?= $(PREFIX)/share
 MANDIR   ?= $(SHAREDIR)/man/man1
 
 TARGET   := mdtopdf
-SRCS     := cli.d preprocess.d compile.d main.d
+SRCDIR   := src
+SRCS     := $(SRCDIR)/cli.d $(SRCDIR)/preprocess.d $(SRCDIR)/compile.d $(SRCDIR)/main.d
 OBJDIR   := build/obj
 BIN      := build/$(TARGET)
 TEMPLATE := template_doc.tex
 
-PANDOC_REPO := https://github.com/jgm/pandoc
+PANDOC_REPO := https://github.com
 PANDOC_API  := https://github.com
 
-.PHONY: all install uninstall clean install-pandoc uninstall-pandoc
+.PHONY: all install uninstall clean install-pandoc uninstall-pandoc docs
 
 all: $(BIN)
 
 $(BIN): $(SRCS)
 	@mkdir -p build $(OBJDIR)
-	$(DC) $(DFLAGS) -od=$(OBJDIR) $(SRCS) -of=$(BIN)
+	$(DC) $(DFLAGS) -I$(SRCDIR) -od=$(OBJDIR) $(SRCS) -of=$(BIN)
 
 install: $(BIN)
 	install -Dm755 $(BIN) $(BINDIR)/$(TARGET)
@@ -42,6 +43,10 @@ uninstall:
 
 clean:
 	rm -rf build
+
+docs: $(BIN)
+	./$(BIN) --od build/doc docs/doc-guide
+
 
 install-pandoc:
 	@set -e; \
