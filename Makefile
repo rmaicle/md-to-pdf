@@ -25,9 +25,10 @@ VERFILE   := build/version.txt
 TPLDIR    := templates
 TEMPLATES := $(wildcard $(TPLDIR)/*.tex)
 
-VERSION   ?= $(shell git describe --tags --always --dirty 2>/dev/null | sed 's/^v//' || echo "0.1.0-dev")
+VERSION   = $(shell [ -f .version ] && cat .version || git describe --tags --always --dirty 2>/dev/null || echo "0.1.0-dev")
+DISTNAME  = $(TARGET)-$(strip $(VERSION))
 
-.PHONY: all install uninstall clean install-pandoc uninstall-pandoc docs force-version
+.PHONY: all install uninstall clean install-pandoc uninstall-pandoc docs force-version dist
 
 all: $(BIN)
 
@@ -56,6 +57,15 @@ clean:
 
 docs: $(BIN)
 	./$(BIN) --template $(TPLDIR)/template_doc.tex --od build/doc docs/doc-guide
+
+dist:
+	@test -n "$(strip $(VERSION))" || { echo "Error: VERSION is empty" >&2; exit 1; }
+	@mkdir -p build/$(DISTNAME)
+	cp -r Makefile README.md src templates docs build/$(DISTNAME)/
+	printf '%s\n' "$(strip $(VERSION))" > build/$(DISTNAME)/.version
+	tar -czf build/$(DISTNAME).tar.gz -C build $(DISTNAME)
+	rm -rf build/$(DISTNAME)
+	@echo "Created build/$(DISTNAME).tar.gz"
 
 install-pandoc:
 	@set -e; \
