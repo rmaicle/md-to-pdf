@@ -7,8 +7,11 @@ import std.stdio : stderr, writeln, writefln;
 import std.string : toLower;
 import std.format : format;
 
-immutable string APP_NAME    = "mdtopdf";
-immutable string APP_VERSION = "0.1.0"; // Update to your current version
+immutable string APP_NAME      = "mdtopdf";
+immutable string APP_VERSION   = "0.1.0";
+immutable string APP_DESC      = "Convert markdown files to PDF using Pandoc.";
+immutable string APP_COPYRIGHT = "Copyright (C) 2018-2026 Ricardo Maicle";
+
 
 enum Color : string {
     off     = "\033[0m",
@@ -108,30 +111,29 @@ Options parseCliOptions(ref string[] args) {
 
     if (helpInfo.helpWanted) {
         defaultGetoptPrinter(
-            "Convert markdown files to PDF using Pandoc.\n" ~
-            "Copyright (C) 2018-2026 Ricardo Maicle\n\n" ~
-            "Usage:\n  mdtopdf [doc-id | target_dir] [options...]\n\nOptions:",
+            format("%s %s - %s\n%s\n\nUsage:\n  %s [doc-id | target_dir] [options...]\n\nOptions:",
+                   APP_NAME, APP_VERSION, APP_DESC, APP_COPYRIGHT, APP_NAME),
             helpInfo.options
         );
-        writeln(
+        writefln(
             "\nExamples:\n" ~
-            "  mdtopdf                                              Build document in current directory\n" ~
-            "  mdtopdf dev-g                                        Match partial directory name (e.g., dev-guide)\n" ~
-            "  mdtopdf --od . dev-g                                 Output directory is input directory; \n" ~
-            "  mdtopdf --draft dev-g                                Fast single-pass draft build\n" ~
-            "  mdtopdf --latex-only                                 Generate standalone .tex file only\n" ~
-            "  mdtopdf --clean dev-g                                Force rebuild of cached tex-images\n" ~
-            "  mdtopdf --final dev-g                                Reproducible build (doc folder Git timestamp)\n" ~
-            "  mdtopdf --final --repo-epoch dev-g                   Reproducible build (repo-wide HEAD timestamp)\n" ~
-            "  SOURCE_DATE_EPOCH=1735689600 mdtopdf --final dev-g   Reproducible build with explicit Unix epoch\n" ~
+            "  %1$s                                              Build document in current directory\n" ~
+            "  %1$s dev-g                                        Match partial directory name (e.g., dev-guide)\n" ~
+            "  %1$s --in-place dev-g                             Output build files directly in input directory\n" ~
+            "  %1$s --draft dev-g                                Fast single-pass draft build\n" ~
+            "  %1$s --latex-only                                 Generate standalone .tex file only\n" ~
+            "  %1$s --clean dev-g                                Force rebuild of cached tex-images\n" ~
+            "  %1$s --final dev-g                                Reproducible build (doc folder Git timestamp)\n" ~
+            "  %1$s --final --repo-epoch dev-g                   Reproducible build (repo-wide HEAD timestamp)\n" ~
+            "  SOURCE_DATE_EPOCH=1735689600 %1$s --final dev-g   Reproducible build with explicit Unix epoch\n" ~
             "Generating SOURCE_DATE_EPOCH:\n" ~
-            "  date +%s                                             Current time in Unix epoch seconds\n" ~
-            "  date -u -d \"2025-01-01 00:00:00\" +%s                 Specific UTC date/time\n" ~
-            "  git log -1 --format=%ct                              Latest Git commit timestamp\n" ~
-            "  date -u -d @1735689600                               Convert an epoch value back to UTC date"
-
-
+            "  date +%%s                                             Current time in Unix epoch seconds\n" ~
+            "  date -u -d \"2025-01-01 00:00:00\" +%%s                 Specific UTC date/time\n" ~
+            "  git log -1 --format=%%ct                              Latest Git commit timestamp\n" ~
+            "  date -u -d @1735689600                               Convert an epoch value back to UTC date",
+            APP_NAME
         );
+
         opt.helpWanted = true;
         return opt;
     }
