@@ -91,6 +91,8 @@ int main(string[] args) {
             echoError("Validation Failed: Template file '" ~ tplPath ~ "' not found.");
             return 1;
         }
+        tplPath = tplPath.absolutePath.buildNormalizedPath;
+        writefln("Using template: %s", tplPath);
 
         if (opt.outputDir.length == 0) {
             string projRoot = findProjectRoot(inputDir);
