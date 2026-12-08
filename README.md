@@ -67,10 +67,10 @@ date -u -d @1735689600                  # Convert an epoch value back to UTC dat
 - **Parallel & Incremental Builds:** Renders standalone TeX vector diagrams
   across all CPU cores with timestamp caching (`tex-images/`), and converts
   frontmatter/backmatter fragments concurrently.
-- **Persistent LaTeX Passes:** Runs `pdflatex` or `xelatex` directly in
-  the output directory to preserve `.aux` and `.toc` files across runs—rerunning
-  automatically only when cross-references change (single-pass in `--draft`
-  mode).
+- **Clean Multi-Pass LaTeX Builds:** Runs `pdflatex` or `xelatex` directly in
+  the output directory—rerunning automatically only when cross-references
+  change (single-pass in `--draft` mode) and cleaning up `.aux`, `.log`, and
+  `.toc` artifacts afterward (retained when `--debug` is passed).
 - **Project Root Auto-Detection:** Walks upward for a `project.root` sentinel
   file to automatically route compiled artifacts to `<root>/build/doc`.
 - **Smart Document Lookup:** Supports running inside a document folder
@@ -86,38 +86,102 @@ date -u -d @1735689600                  # Convert an epoch value back to UTC dat
   `standalone`, `tikz`)
 - *(Optional)* `panda.lua` filter in `/usr/local/bin/panda.lua`
 
-## Build & Install
+## Installation
 
-### User Installation (Default)
-Installs the `mdtopdf` binary to `~/.local/bin` and `template_doc.tex`
-to `~/.local/share` (no `sudo` required):
+### Option 1: Precompiled Linux Binary (GitHub Releases)
+
+1. Download the latest `mdtopdf-<version>-linux-amd64.tar.gz` archive from the [Releases](../../releases) page.
+2. Extract the archive and copy the binary and templates to your local prefix:
+
+   ```bash
+   tar -xzf mdtopdf-*-linux-amd64.tar.gz
+   cd mdtopdf-*-linux-amd64
+   install -Dm755 bin/mdtopdf ~/.local/bin/mdtopdf
+   install -Dm644 share/*.tex ~/.local/share/
+   ```
+
+   *(Ensure `~/.local/bin` is in your `PATH`.)*
+
+### Option 2: Build from Source
+
+Clone the repository (or extract the `mdtopdf-<version>.tar.gz` source archive) and run `make install`:
 
 ```bash
 make install
 ```
 
-*(Ensure `~/.local/bin` is in your `PATH`.)*
+By default, this installs:
+* Binary to `~/.local/bin/mdtopdf`
+* LaTeX templates (`templates/*.tex`) to `~/.local/share/`
 
-### Clean After
-
-Delete the temporary build directory (`build`) after installation:
-
-```bash
-make install clean
-```
-
-### System-Wide Installation
-Installs to `/usr/local/bin` and `/usr/local/share`:
+To install system-wide instead, override `PREFIX`:
 
 ```bash
 sudo make PREFIX=/usr/local install
 ```
 
-### Uninstall & Clean
+To remove installed files:
+
 ```bash
-make uninstall                          # Remove user installation
-sudo make PREFIX=/usr/local uninstall   # Remove system-wide installation
-make clean                              # Remove local build artifacts
+make uninstall
+```
+
+### Optional: Installing Latest Pandoc Locally
+
+If your distribution's Pandoc package is outdated, `mdtopdf` includes a helper target to fetch the latest Pandoc binary into `~/.local/bin/pandoc-latest`:
+
+```bash
+make install-pandoc
+```
+
+You can then invoke it via `mdtopdf --use-latest`.
+
+## Usage
+
+Run `mdtopdf` inside a document directory containing `markdownlist.txt`:
+
+```bash
+mdtopdf
+```
+
+Or run from a parent directory using an exact folder name or partial `doc-id` prefix:
+
+```bash
+mdtopdf dev-g
+```
+
+### Common Options
+
+| Flag | Description |
+| :--- | :--- |
+| `--output-in-place` | Write output PDF/LaTeX directly into the input directory (ignoring `project.root`) |
+| `--od <dir>` | Write output files to a specific directory |
+| `--of <name>` | Set output filename (without extension) |
+| `--draft` | Fast single-pass draft build |
+| `--final` | Reproducible release build using `SOURCE_DATE_EPOCH` |
+| `--latex` / `--latex-only` | Keep intermediate `.tex` file or skip PDF compilation |
+| `--template <file>` | Select a custom LaTeX template (default: `template_doc.tex`) |
+| `--list-templates` | List available templates across Document, User, and Global paths |
+| `--engine <name>` | Choose `pdflatex` (default) or `xelatex` |
+| `--clean` | Force rebuild of cached `tex-images` |
+| `--help` | Display full usage details and examples |
+
+## Template Resolution Order
+
+When `--template <filename>` is passed without a directory path, `mdtopdf` searches in priority order:
+
+1. **Document directory:** `<inputDir>/<filename>`
+2. **User directory:** `~/.local/share/<filename>`
+3. **Global directory:** `/usr/local/share/<filename>`
+
+Run `mdtopdf --list-templates` to inspect all discovered templates and see which file is currently active.
+
+## Building Documentation
+
+To compile the included user guide (`docs/doc-guide`) into `build/doc/doc-guide.pdf`:
+
+```bash
+make docs
 ```
 
 ## Directory & File Conventions
@@ -156,7 +220,7 @@ dev-guide/
   - Dedicated directory for external source code files referenced in `\lstinputlisting`.
   - Reference files as `{listings/example.cpp}` or `{example.cpp}` **without** a leading `./` (TeX's `kpathsea` treats `./` as relative to the `build/doc/` output directory and bypasses `TEXINPUTS`).
 - **`template_doc.tex`**:
-  - Resolved in priority order from `./`, `~/.local/share/`, then `/usr/local/share/`.
+  - Resolved in priority order from `<inputDir>/`, `~/.local/share/`, then `/usr/local/share/`.
 
 
 ### Sample `markdownlist.txt`
@@ -171,60 +235,12 @@ dev-guide/
 # Main chapters
 01-00-introduction/01-00-introduction.md
 01-00-introduction/01-03-initial-configuration.md
-
 02-00-release/02-00-release.md
-02-00-release/02-01-software-versioning.md
-02-00-release/02-02-reproducible-build.md
-02-00-release/02-03-target-triplet.md
-02-00-release/02-04-git-version-string.md
-
-03-00-toolchain/03-00-toolchain.md
-03-00-toolchain/03-01-components.md
-03-00-toolchain/03-02-directory-structure.md
-03-00-toolchain/03-03-git.md
-03-00-toolchain/03-04-gcc.md
-03-00-toolchain/03-05-llvm-clang.md
-x 03-00-toolchain/03-05-llvm-clang-old.md   # Deprecated build notes (skipped)
-03-00-toolchain/03-06-llvm-gold-plugin.md
-03-00-toolchain/03-07-libcpp.md
-03-00-toolchain/03-08-dlang.md
-03-00-toolchain/03-09-cmake.md
-03-00-toolchain/03-10-ninja.md
-03-00-toolchain/03-11-postgresql.md
-03-00-toolchain/03-12-cross-compilation.md
-x 03-00-toolchain/03-13-compiler-explorer.md
-
-04-00-components/04-00-components.md
-04-00-components/04-01-external-libraries.md
-04-00-components/04-02-ext-lib-wxwidgets.md
-04-00-components/04-03-internal-library.md
-04-00-components/04-04-applications.md
-
-05-00-documentation/05-00-documentation.md
-05-00-documentation/05-01-tex.md
-05-00-documentation/05-02-pandoc.md
-05-00-documentation/05-03-panda.md
-x 05-00-documentation/05-04-pp.md           # Legacy preprocessor notes
-05-00-documentation/05-05-processing.md
-
-06-00-utilities/06-00-utilities.md
-06-00-utilities/06-01-checksum.md
-06-00-utilities/06-02-compiler-explorer.md
-x 06-00-utilities/06-03-github.md           # Draft in progress
-06-00-utilities/06-04-jq.md
-06-00-utilities/06-05-neovim.md
-
-07-00-configuration/07-00-configuration.md
-07-00-configuration/07-01-directory-structure.md
-07-00-configuration/07-02-ssh.md
+x 02-00-release/02-01-deprecated-notes.md   # Skipped draft or deprecated file
 
 # Backmatter & appendices (compiled after \appendix)
 99-00-appendix/99-01-bm-terminal-output.md
-x 99-00-appendix/99-02-bm-install.md
-x 99-00-appendix/99-03-bm-command-cmake.md
-x 99-00-appendix/99-04-bm-output-gcc-configure.md
-x 99-00-appendix/99-05-bm-listing-build-scripts.md
-x 99-00-appendix/99-06-bm-license-cc-by-sa.md
+x 99-00-appendix/99-02-bm-draft-notes.md
 ```
 
 ### How `mdtopdf` Parses This List
@@ -232,9 +248,9 @@ x 99-00-appendix/99-06-bm-license-cc-by-sa.md
 | Line / Pattern | Parser Behavior | Resulting Role |
 | :--- | :--- | :--- |
 | Blank lines & `# ...` comments | Stripped/ignored by `readListEntries()` | Visual grouping & inline documentation |
-| `x 03-00-toolchain/...` | Ignored (`trimmed.startsWith("x ")`) | Skipped draft or deprecated file |
+| `x 02-00-release/...` | Ignored (`trimmed.startsWith("x ")`) | Skipped draft or deprecated file |
 | `00-01-frontmatter/00-01-preface.md` | Matched by `frontmatter/` (or `fm-` tag) | Compiled in parallel, injected via `--include-before-body` (omitted when `--no-frontmatter` is used) |
-| `00-00-metadata/...` through `07-00-configuration/...` | Standard content path (no frontmatter/backmatter match) | Passed in exact listed order as main body inputs to Pandoc |
+| `00-00-metadata/...` through `02-00-release/...` | Standard content path (no frontmatter/backmatter match) | Passed in exact listed order as main body inputs to Pandoc |
 | `99-00-appendix/99-01-bm-terminal-output.md` | Matched by `appendix/` and `bm-` tag | Compiled in parallel, injected via `--include-after-body` after `\appendix` (omitted when `--no-backmatter` is used) |
 
 ## Vector Graphics (`tex-images/` & `imagelist.txt`)
@@ -255,13 +271,24 @@ diagrams:
 
 \begin{document}
 \begin{tikzpicture}[
-    node distance=1.8cm,
-    box/.style={rectangle, draw, rounded corners, fill=blue!10, minimum width=2.4cm, minimum height=0.9cm, align=center},
-    arrow/.style={-{Stealth[scale=1.2]}, semithick}
+    node distance = 1.8cm,
+    box/.style = {
+        rectangle,
+        draw,
+        rounded corners,
+        fill=blue!10,
+        minimum width=2.4cm,
+        minimum height=0.9cm,
+        align=center
+    },
+    arrow/.style = {
+        -{Stealth[scale=1.2]},
+        semithick
+    }
 ]
-    \node[box] (md)  {Markdown\\Sources};
-    \node[box, right=of md]  (pd)  {Pandoc};
-    \node[box, right=of pd]  (tex) {LaTeX\\Engine};
+    \node[box]                  (md)  {Markdown\\Sources};
+    \node[box, right=of md]     (pd)  {Pandoc};
+    \node[box, right=of pd]     (tex) {LaTeX\\Engine};
     \node[box, right=of tex, fill=green!10] (pdf) {PDF Output};
 
     \draw[arrow] (md)  -- (pd);
@@ -440,8 +467,10 @@ render color emojis (such as `🔴`) or extended Unicode symbols.
 - **Fix 1:** Switch to XeLaTeX with `--engine xelatex`.
 - **Fix 2:** If using `pdflatex`, map the character in `template_doc.tex`
   using `newunicodechar`:
+
   ```latex
-  \(\usepackage{newunicodechar} \newunicodechar{🔴}{\textcolor{red}{\ensuremath{\bullet}}} \%\%\)MAGIT_PARSER_PROTECT%%
+  \usepackage{newunicodechar}
+  \newunicodechar{🔴}{\textcolor{red}{\ensuremath{\bullet}}}
   ```
 
 ### Section Numbers Start with `0.1`, `0.2`, etc.
