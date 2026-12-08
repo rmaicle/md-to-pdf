@@ -193,6 +193,12 @@ void runBuildPipeline(
         if (!opt.latexOutput && !opt.latexOnlyOutput && exists(outTexPath)) {
             remove(outTexPath);
         }
+        foreach (ext; [".aux", ".log", ".out", ".toc", ".lof", ".lot", ".nav", ".snm", ".vrb"]) {
+            string auxFile = setExtension(outTexPath, ext);
+            if (exists(auxFile)) {
+                remove(auxFile);
+            }
+        }
     }
 
     writefln("  [Step] Front/Backmatter: %s", formatDuration(matterTime));
