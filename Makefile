@@ -15,12 +15,13 @@ BINDIR   ?= $(PREFIX)/bin
 SHAREDIR ?= $(PREFIX)/share
 MANDIR   ?= $(SHAREDIR)/man/man1
 
-TARGET   := mdtopdf
-SRCDIR   := src
-SRCS     := $(SRCDIR)/cli.d $(SRCDIR)/preprocess.d $(SRCDIR)/compile.d $(SRCDIR)/main.d
-OBJDIR   := build/obj
-BIN      := build/$(TARGET)
-TEMPLATE := template_doc.tex
+TARGET    := mdtopdf
+SRCDIR    := src
+SRCS      := $(SRCDIR)/cli.d $(SRCDIR)/preprocess.d $(SRCDIR)/compile.d $(SRCDIR)/main.d
+OBJDIR    := build/obj
+BIN       := build/$(TARGET)
+TPLDIR    := templates
+TEMPLATES := $(wildcard $(TPLDIR)/*.tex)
 
 PANDOC_REPO := https://github.com
 PANDOC_API  := https://github.com
@@ -35,18 +36,21 @@ $(BIN): $(SRCS)
 
 install: $(BIN)
 	install -Dm755 $(BIN) $(BINDIR)/$(TARGET)
-	install -Dm644 $(TEMPLATE) $(SHAREDIR)/$(TEMPLATE)
+	@for tpl in $(TEMPLATES); do \
+		install -Dm644 "$$tpl" "$(SHAREDIR)/$$(basename "$$tpl")"; \
+	done
 
 uninstall:
 	rm -f $(BINDIR)/$(TARGET)
-	rm -f $(SHAREDIR)/$(TEMPLATE)
+	@for tpl in $(TEMPLATES); do \
+		rm -f "$(SHAREDIR)/$$(basename "$$tpl")"; \
+	done
 
 clean:
 	rm -rf build
 
 docs: $(BIN)
-	./$(BIN) --od build/doc docs/doc-guide
-
+	./$(BIN) --template $(TPLDIR)/template_doc.tex --od build/doc docs/doc-guide
 
 install-pandoc:
 	@set -e; \
