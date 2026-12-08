@@ -6,8 +6,9 @@ module main;
 
 import std.datetime.stopwatch : AutoStart, StopWatch;
 import std.file : exists, getcwd, mkdirRecurse;
-import std.path : absolutePath, baseName, buildNormalizedPath, buildPath, dirName;
-import std.path : absolutePath, baseName, buildNormalizedPath, buildPath, dirName, setExtension, stripExtension, expandTilde;
+import std.path : absolutePath, baseName, buildNormalizedPath, buildPath,
+                  dirName, expandTilde, setExtension, stripExtension;
+
 import std.process : execute;
 import std.regex : matchFirst, regex;
 import std.stdio : writefln, writeln;
@@ -15,7 +16,9 @@ import std.string : split;
 
 import cli : echoError, echoWarn, formatDuration, parseCliOptions;
 import compile : runBuildPipeline;
-import preprocess : findExecutable, findProjectRoot, preprocessTexImages, resolveTargetDirectory;
+import preprocess : findExecutable, findProjectRoot, preprocessTexImages,
+                    printAvailableTemplates, resolveTargetDirectory;
+
 
 immutable string DEFAULT_TPL_DIR = "/usr/local/share";
 
@@ -25,6 +28,14 @@ int main(string[] args) {
     try {
         auto opt = parseCliOptions(args);
         if (opt.helpWanted) return 0;
+
+        string startDir = getcwd();
+        string inputDir = resolveTargetDirectory(opt.targetDocArg, startDir);
+
+        if (opt.listTemplates) {
+            printAvailableTemplates(inputDir, DEFAULT_TPL_DIR);
+            return 0;
+        }
 
         // Pandoc verification block
         string program = "pandoc";
@@ -52,9 +63,6 @@ int main(string[] args) {
                 }
             }
         }
-
-        string startDir = getcwd();
-        string inputDir = resolveTargetDirectory(opt.targetDocArg, startDir);
 
         string mdListPath = buildNormalizedPath(buildPath(inputDir, opt.markdownFile));
         if (dirName(opt.markdownFile) != ".") {

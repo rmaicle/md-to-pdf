@@ -56,6 +56,7 @@ struct Options {
     bool noLot             = false;
     bool useLatest         = false;
     bool cleanCache        = false;
+    bool listTemplates     = false;
     bool helpWanted        = false;
 }
 
@@ -81,6 +82,7 @@ Options parseCliOptions(ref string[] args) {
         "markdown",       "Markdown list file; default: markdownlist.txt", &opt.markdownFile,
         "latex",          "Output intermediate .tex file alongside PDF", &opt.latexOutput,
         "latex-only",     "Output .tex file only and skip PDF generation", &opt.latexOnlyOutput,
+        "list-templates", "List available LaTeX templates and exit", &opt.listTemplates,
         "no-backmatter",  "Exclude backmatter files", &opt.noBackmatter,
         "no-copyright",   "Exclude copyright block", &opt.noCopyright,
         "no-frontmatter", "Exclude frontmatter files", &opt.noFrontmatter,

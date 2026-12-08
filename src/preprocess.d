@@ -6,7 +6,7 @@ import std.file : copy, dirEntries, exists, isDir, mkdirRecurse, remove,
                   rmdirRecurse, SpanMode, timeLastModified;
 import std.parallelism : parallel;
 import std.path : absolutePath, baseName, buildNormalizedPath, buildPath,
-                  dirName, stripExtension;
+                  dirName, expandTilde, stripExtension;
 import std.process : Config, execute;
 import std.stdio : File, writefln;
 import std.string : indexOf, strip;
@@ -132,5 +132,59 @@ void preprocessTexImages(string inputDir, string imageListPath, bool debugMode, 
                 }
             }
         }
+    }
+}
+
+void printAvailableTemplates(string inputDir, string globalTplDir) {
+    import std.algorithm : sort;
+    import std.stdio : writeln;
+    import cli : Color;
+
+    struct SearchLoc {
+        string label;
+        string path;
+    }
+
+    SearchLoc[] locations = [
+        SearchLoc("Document", inputDir),
+        SearchLoc("User",     expandTilde("~/.local/share")),
+        SearchLoc("Global",   globalTplDir)
+    ];
+
+    bool[string] visitedDirs;
+    bool[string] seen;
+    bool foundAny = false;
+
+    foreach (loc; locations) {
+        if (!exists(loc.path) || !isDir(loc.path)) continue;
+
+        string normPath = loc.path.absolutePath.buildNormalizedPath;
+        if (normPath in visitedDirs) continue;
+        visitedDirs[normPath] = true;
+
+        string[] matches;
+        foreach (entry; dirEntries(normPath, "*.tex", SpanMode.shallow)) {
+            if (!entry.isDir) {
+                matches ~= baseName(entry.name);
+            }
+        }
+
+        if (matches.length > 0) {
+            matches.sort();
+            foundAny = true;
+            writefln("%s (%s):", loc.label, normPath);
+            foreach (m; matches) {
+                if (m !in seen) {
+                    seen[m] = true;
+                    writefln("  %s %s[active]%s", m, cast(string)Color.igreen, cast(string)Color.off);
+                } else {
+                    writefln("  %s %s(overridden)%s", m, cast(string)Color.iorange, cast(string)Color.off);
+                }
+            }
+        }
+    }
+
+    if (!foundAny) {
+        writeln("No .tex templates found.");
     }
 }
