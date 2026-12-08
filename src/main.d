@@ -14,11 +14,12 @@ import std.regex : matchFirst, regex;
 import std.stdio : writefln, writeln;
 import std.string : split;
 
-import cli : echoError, echoWarn, formatDuration, parseCliOptions;
+import cli : APP_NAME, APP_VERSION, echoError, echoWarn, formatDuration,
+             parseCliOptions;
+
 import compile : runBuildPipeline;
 import preprocess : findExecutable, findProjectRoot, preprocessTexImages,
                     printAvailableTemplates, resolveTargetDirectory;
-
 
 immutable string DEFAULT_TPL_DIR = "/usr/local/share";
 
@@ -28,6 +29,8 @@ int main(string[] args) {
     try {
         auto opt = parseCliOptions(args);
         if (opt.helpWanted) return 0;
+
+        writefln("%s %s", APP_NAME, APP_VERSION);
 
         string startDir = getcwd();
         string inputDir = resolveTargetDirectory(opt.targetDocArg, startDir);

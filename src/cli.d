@@ -7,6 +7,9 @@ import std.stdio : stderr, writeln, writefln;
 import std.string : toLower;
 import std.format : format;
 
+immutable string APP_NAME    = "mdtopdf";
+immutable string APP_VERSION = "0.1.0"; // Update to your current version
+
 enum Color : string {
     off     = "\033[0m",
     white   = "\033[38;5;15m",
@@ -112,6 +115,7 @@ Options parseCliOptions(ref string[] args) {
             "\nExamples:\n" ~
             "  mdtopdf                                              Build document in current directory\n" ~
             "  mdtopdf dev-g                                        Match partial directory name (e.g., dev-guide)\n" ~
+            "  mdtopdf --od . dev-g                                 Output directory is input directory; \n" ~
             "  mdtopdf --draft dev-g                                Fast single-pass draft build\n" ~
             "  mdtopdf --latex-only                                 Generate standalone .tex file only\n" ~
             "  mdtopdf --clean dev-g                                Force rebuild of cached tex-images\n" ~
