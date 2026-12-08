@@ -62,6 +62,7 @@ struct Options {
     bool noLof             = false;
     bool noLot             = false;
     bool useLatest         = false;
+    bool versionWanted     = false;
     bool cleanCache        = false;
     bool listTemplates     = false;
     bool helpWanted        = false;
@@ -106,8 +107,14 @@ Options parseCliOptions(ref string[] args) {
         "template",        "LaTeX template file; default: template_doc.tex", &opt.templateFile,
         "toc-depth",       "Table of contents depth; default: 2", &opt.tocDepth,
         "use-latest",      "Use 'pandoc-latest' if available", &opt.useLatest,
+        "version",         "Display version information and exit", &opt.versionWanted,
         "clean",           "Force rebuild of cached tex-images", &opt.cleanCache
     );
+
+    if (opt.versionWanted) {
+        writefln("%s %s\n%s", APP_NAME, APP_VERSION, APP_COPYRIGHT);
+        return opt;
+    }
 
     if (helpInfo.helpWanted) {
         defaultGetoptPrinter(

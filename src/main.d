@@ -28,7 +28,9 @@ int main(string[] args) {
 
     try {
         auto opt = parseCliOptions(args);
-        if (opt.helpWanted) return 0;
+        if (opt.helpWanted || opt.versionWanted) {
+            return 0;
+        }
 
         writefln("%s %s", APP_NAME, APP_VERSION);
 
