@@ -1,6 +1,7 @@
 ﻿# Build mdtopdf:
 #   make install
 #   make install clean
+#   make VERSION=0.2.0 install
 #   make docs
 #
 # Fetch pandoc from GitHub:
@@ -20,19 +21,23 @@ SRCDIR    := src
 SRCS      := $(SRCDIR)/cli.d $(SRCDIR)/preprocess.d $(SRCDIR)/compile.d $(SRCDIR)/main.d
 OBJDIR    := build/obj
 BIN       := build/$(TARGET)
+VERFILE   := build/version.txt
 TPLDIR    := templates
 TEMPLATES := $(wildcard $(TPLDIR)/*.tex)
 
-PANDOC_REPO := https://github.com
-PANDOC_API  := https://github.com
+VERSION   ?= $(shell git describe --tags --always --dirty 2>/dev/null | sed 's/^v//' || echo "0.1.0-dev")
 
-.PHONY: all install uninstall clean install-pandoc uninstall-pandoc docs
+.PHONY: all install uninstall clean install-pandoc uninstall-pandoc docs force-version
 
 all: $(BIN)
 
-$(BIN): $(SRCS)
+$(VERFILE): force-version
+	@mkdir -p build
+	@printf '%s\n' "$(VERSION)" | cmp -s - $@ || printf '%s\n' "$(VERSION)" > $@
+
+$(BIN): $(SRCS) $(VERFILE)
 	@mkdir -p build $(OBJDIR)
-	$(DC) $(DFLAGS) -I$(SRCDIR) -od=$(OBJDIR) $(SRCS) -of=$(BIN)
+	$(DC) $(DFLAGS) -I$(SRCDIR) -Jbuild -od=$(OBJDIR) $(SRCS) -of=$(BIN)
 
 install: $(BIN)
 	install -Dm755 $(BIN) $(BINDIR)/$(TARGET)

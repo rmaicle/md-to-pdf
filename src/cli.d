@@ -4,11 +4,11 @@ import std.algorithm : canFind;
 import std.array : join;
 import std.getopt : config, defaultGetoptPrinter, getopt;
 import std.stdio : stderr, writeln, writefln;
-import std.string : toLower;
+import std.string : strip, toLower;
 import std.format : format;
 
 immutable string APP_NAME      = "mdtopdf";
-immutable string APP_VERSION   = "0.1.0";
+immutable string APP_VERSION   = strip(import("version.txt"));
 immutable string APP_DESC      = "Convert markdown files to PDF using Pandoc.";
 immutable string APP_COPYRIGHT = "Copyright (C) 2018-2026 Ricardo Maicle";
 
