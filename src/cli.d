@@ -50,6 +50,7 @@ struct Options {
     bool showFrame         = false;
     bool latexOutput       = false;
     bool latexOnlyOutput   = false;
+    bool outputInPlace     = false;
     bool noImages          = false;
     bool noBackmatter      = false;
     bool noFrontmatter     = false;
@@ -74,34 +75,35 @@ Options parseCliOptions(ref string[] args) {
     auto helpInfo = getopt(
         args,
         config.bundling,
-        "debug",          "Enable debug mode (retain temporary files)", &opt.debugMode,
-        "draft",          "Compile as draft version", &opt.draft,
-        "final",          "Compile reproducible release build using SOURCE_DATE_EPOCH", &opt.reproducibleFinal,
-        "repo-epoch",     "Use repo-wide HEAD commit timestamp instead of doc folder for --final", &opt.repoEpoch,
-        "ms",             "Compile as manuscript version", &opt.manuscript,
-        "engine",         "PDF engine (pdflatex, xelatex); default: pdflatex", &opt.pdfEngine,
-        "font-size",      "Base font size (6..12); default: 10", &opt.fontSize,
-        "image",          "Image list file; default: imagelist.txt", &opt.imageFile,
-        "markdown",       "Markdown list file; default: markdownlist.txt", &opt.markdownFile,
-        "latex",          "Output intermediate .tex file alongside PDF", &opt.latexOutput,
-        "latex-only",     "Output .tex file only and skip PDF generation", &opt.latexOnlyOutput,
-        "list-templates", "List available LaTeX templates and exit", &opt.listTemplates,
-        "no-backmatter",  "Exclude backmatter files", &opt.noBackmatter,
-        "no-copyright",   "Exclude copyright block", &opt.noCopyright,
-        "no-frontmatter", "Exclude frontmatter files", &opt.noFrontmatter,
-        "no-images",      "Skip LaTeX image generation", &opt.noImages,
-        "no-lof",         "Exclude List of Figures", &opt.noLof,
-        "no-lot",         "Exclude List of Tables", &opt.noLot,
-        "no-toc",         "Exclude Table of Contents", &opt.noToc,
-        "od",             "Output directory; default: <project.root>/build/doc or current dir", &opt.outputDir,
-        "of",             "Output filename (without extension)", &opt.outputFile,
-        "paper-size",     "Paper size (a4, a5, b5, letter); default: a4", &opt.paperSize,
-        "paper",          "Paper size alias", &paperAlias,
-        "show-frame",     "Render page layout margin frames", &opt.showFrame,
-        "template",       "LaTeX template file; default: template_doc.tex", &opt.templateFile,
-        "toc-depth",      "Table of contents depth; default: 2", &opt.tocDepth,
-        "use-latest",     "Use 'pandoc-latest' if available", &opt.useLatest,
-        "clean",          "Force rebuild of cached tex-images", &opt.cleanCache
+        "debug",           "Enable debug mode (retain temporary files)", &opt.debugMode,
+        "draft",           "Compile as draft version", &opt.draft,
+        "final",           "Compile reproducible release build using SOURCE_DATE_EPOCH", &opt.reproducibleFinal,
+        "repo-epoch",      "Use repo-wide HEAD commit timestamp instead of doc folder for --final", &opt.repoEpoch,
+        "ms",              "Compile as manuscript version", &opt.manuscript,
+        "engine",          "PDF engine (pdflatex, xelatex); default: pdflatex", &opt.pdfEngine,
+        "font-size",       "Base font size (6..12); default: 10", &opt.fontSize,
+        "image",           "Image list file; default: imagelist.txt", &opt.imageFile,
+        "markdown",        "Markdown list file; default: markdownlist.txt", &opt.markdownFile,
+        "latex",           "Output intermediate .tex file alongside PDF", &opt.latexOutput,
+        "latex-only",      "Output .tex file only and skip PDF generation", &opt.latexOnlyOutput,
+        "list-templates",  "List available LaTeX templates and exit", &opt.listTemplates,
+        "no-backmatter",   "Exclude backmatter files", &opt.noBackmatter,
+        "no-copyright",    "Exclude copyright block", &opt.noCopyright,
+        "no-frontmatter",  "Exclude frontmatter files", &opt.noFrontmatter,
+        "no-images",       "Skip LaTeX image generation", &opt.noImages,
+        "no-lof",          "Exclude List of Figures", &opt.noLof,
+        "no-lot",          "Exclude List of Tables", &opt.noLot,
+        "no-toc",          "Exclude Table of Contents", &opt.noToc,
+        "od",              "Output directory; default: <project.root>/build/doc or current dir", &opt.outputDir,
+        "of",              "Output filename (without extension)", &opt.outputFile,
+        "output-in-place", "Output build files directly in the input directory", &opt.outputInPlace,
+        "paper-size",      "Paper size (a4, a5, b5, letter); default: a4", &opt.paperSize,
+        "paper",           "Paper size alias", &paperAlias,
+        "show-frame",      "Render page layout margin frames", &opt.showFrame,
+        "template",        "LaTeX template file; default: template_doc.tex", &opt.templateFile,
+        "toc-depth",       "Table of contents depth; default: 2", &opt.tocDepth,
+        "use-latest",      "Use 'pandoc-latest' if available", &opt.useLatest,
+        "clean",           "Force rebuild of cached tex-images", &opt.cleanCache
     );
 
     if (helpInfo.helpWanted) {
@@ -159,6 +161,10 @@ Options parseCliOptions(ref string[] args) {
         opt.targetDocArg = args[1];
     } else if (args.length > 2) {
         throw new Exception("Unrecognized argument(s): " ~ args[2 .. $].join(" "));
+    }
+
+    if (opt.outputInPlace && opt.outputDir.length > 0) {
+        throw new Exception("Cannot specify both --in-place and --od.");
     }
 
     return opt;

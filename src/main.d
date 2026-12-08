@@ -105,7 +105,9 @@ int main(string[] args) {
         tplPath = tplPath.absolutePath.buildNormalizedPath;
         writefln("Using template: %s", tplPath);
 
-        if (opt.outputDir.length == 0) {
+        if (opt.outputInPlace) {
+            opt.outputDir = inputDir;
+        } else if (opt.outputDir.length == 0) {
             string projRoot = findProjectRoot(inputDir);
             if (projRoot.length > 0) {
                 writefln("Found project root: %s", projRoot);
