@@ -45,27 +45,27 @@ struct Options {
     string outputFile      = "";
     string targetDocArg    = "";
 
+    bool cleanCache        = false;
     bool debugMode         = false;
     bool draft             = false;
-    bool reproducibleFinal = false;
-    bool repoEpoch         = false;
-    bool manuscript        = false;
-    bool showFrame         = false;
-    bool latexOutput       = false;
+    bool helpWanted        = false;
     bool latexOnlyOutput   = false;
-    bool outputInPlace     = false;
-    bool noImages          = false;
+    bool latexOutput       = false;
+    bool listTemplates     = false;
+    bool manuscript        = false;
     bool noBackmatter      = false;
-    bool noFrontmatter     = false;
     bool noCopyright       = false;
-    bool noToc             = false;
+    bool noFrontmatter     = false;
+    bool noImages          = false;
     bool noLof             = false;
     bool noLot             = false;
+    bool noToc             = false;
+    bool outputInPlace     = false;
+    bool repoEpoch         = false;
+    bool reproducibleFinal = false;
+    bool showFrame         = false;
     bool useLatest         = false;
     bool versionWanted     = false;
-    bool cleanCache        = false;
-    bool listTemplates     = false;
-    bool helpWanted        = false;
 }
 
 immutable string[] VALID_ENGINES    = ["pdflatex", "xelatex"];
@@ -79,18 +79,18 @@ Options parseCliOptions(ref string[] args) {
     auto helpInfo = getopt(
         args,
         config.bundling,
+        "clean",           "Force rebuild of cached tex-images", &opt.cleanCache,
         "debug",           "Enable debug mode (retain temporary files)", &opt.debugMode,
         "draft",           "Compile as draft version", &opt.draft,
-        "final",           "Compile reproducible release build using SOURCE_DATE_EPOCH", &opt.reproducibleFinal,
-        "repo-epoch",      "Use repo-wide HEAD commit timestamp instead of doc folder for --final", &opt.repoEpoch,
-        "ms",              "Compile as manuscript version", &opt.manuscript,
         "engine",          "PDF engine (pdflatex, xelatex); default: pdflatex", &opt.pdfEngine,
+        "final",           "Compile reproducible release build using SOURCE_DATE_EPOCH", &opt.reproducibleFinal,
         "font-size",       "Base font size (6..12); default: 10", &opt.fontSize,
         "image",           "Image list file; default: imagelist.txt", &opt.imageFile,
-        "markdown",        "Markdown list file; default: markdownlist.txt", &opt.markdownFile,
         "latex",           "Output intermediate .tex file alongside PDF", &opt.latexOutput,
         "latex-only",      "Output .tex file only and skip PDF generation", &opt.latexOnlyOutput,
         "list-templates",  "List available LaTeX templates and exit", &opt.listTemplates,
+        "markdown",        "Markdown list file; default: markdownlist.txt", &opt.markdownFile,
+        "ms",              "Compile as manuscript version", &opt.manuscript,
         "no-backmatter",   "Exclude backmatter files", &opt.noBackmatter,
         "no-copyright",    "Exclude copyright block", &opt.noCopyright,
         "no-frontmatter",  "Exclude frontmatter files", &opt.noFrontmatter,
@@ -101,14 +101,14 @@ Options parseCliOptions(ref string[] args) {
         "od",              "Output directory; default: <project.root>/build/doc or current dir", &opt.outputDir,
         "of",              "Output filename (without extension)", &opt.outputFile,
         "output-in-place", "Output build files directly in the input directory", &opt.outputInPlace,
-        "paper-size",      "Paper size (a4, a5, b5, letter); default: a4", &opt.paperSize,
         "paper",           "Paper size alias", &paperAlias,
+        "paper-size",      "Paper size (a4, a5, b5, letter); default: a4", &opt.paperSize,
+        "repo-epoch",      "Use repo-wide HEAD commit timestamp instead of doc folder for --final", &opt.repoEpoch,
         "show-frame",      "Render page layout margin frames", &opt.showFrame,
         "template",        "LaTeX template file; default: template_doc.tex", &opt.templateFile,
         "toc-depth",       "Table of contents depth; default: 2", &opt.tocDepth,
         "use-latest",      "Use 'pandoc-latest' if available", &opt.useLatest,
         "version",         "Display version information and exit", &opt.versionWanted,
-        "clean",           "Force rebuild of cached tex-images", &opt.cleanCache
     );
 
     if (opt.versionWanted) {
