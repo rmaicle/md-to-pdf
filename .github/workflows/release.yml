@@ -27,12 +27,15 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            pandoc \
+            curl \
             texlive-latex-base \
             texlive-latex-recommended \
             texlive-latex-extra \
             texlive-fonts-recommended \
             texlive-xetex
+          PANDOC_VER=$(curl -fsSL https://github.com | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+          curl -fsSL "https://github.com{PANDOC_VER}/pandoc-${PANDOC_VER}-1-amd64.deb" -o /tmp/pandoc.deb
+          sudo dpkg -i /tmp/pandoc.deb
 
       - name: Build binary, source tarball, and docs
         run: |

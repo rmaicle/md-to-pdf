@@ -56,18 +56,21 @@ int main(string[] args) {
             echoError("Pandoc not found. Download program from pandoc.org");
             return 1;
         }
+        string pandocVer = "";
         auto verRes = execute([programPath, "--version"]);
         if (verRes.status == 0) {
             auto lines = verRes.output.split("\n");
             auto tokens = lines.length > 0 ? lines[0].split(" ") : [];
             if (tokens.length >= 2) {
-                writefln("Using %s %s (%s)", program, tokens[1], programPath);
-                if (tokens[1].matchFirst(regex(`^3\.2\.[1-9]`)) ||
-                    tokens[1].matchFirst(regex(`^3\.[3-9]`))) {
+                pandocVer = tokens[1];
+                writefln("Using %s %s (%s)", program, pandocVer, programPath);
+                if (pandocVer.matchFirst(regex(`^3\.2\.[1-9]`)) ||
+                    pandocVer.matchFirst(regex(`^3\.[3-9]`))) {
                     writeln(`Note: Ensure \pandocbounded macro is safely configured in your custom template layouts.`);
                 }
             }
         }
+
 
         string mdListPath = buildNormalizedPath(buildPath(inputDir, opt.markdownFile));
         if (dirName(opt.markdownFile) != ".") {
@@ -144,7 +147,7 @@ int main(string[] args) {
             imgTime = swImg.peek.total!"msecs" / 1000.0;
         }
 
-        runBuildPipeline(program, inputDir, mdListPath, tplPath, outTexPath, outPdfPath, opt);
+        runBuildPipeline(program, pandocVer, inputDir, mdListPath, tplPath, outTexPath, outPdfPath, opt);
 
         if (opt.latexOutput) {
             writefln("Generated LaTeX: %s", outTexPath);

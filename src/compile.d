@@ -48,6 +48,7 @@ bool needsLatexRerun(string logPath) {
 
 void runBuildPipeline(
     string program,
+    string pandocVer,
     string inputDir,
     string mdListPath,
     string tplPath,
@@ -84,7 +85,9 @@ void runBuildPipeline(
         "--metadata=fontsize:" ~ opt.fontSize,
         "--variable=graphics-path:" ~ inputDir,
         "--metadata=toc-depth:" ~ opt.tocDepth,
-        "--syntax-highlighting=idiomatic"
+        supportsSyntaxHighlighting(pandocVer)
+            ? "--syntax-highlighting=idiomatic"
+            : "--highlight-style=pygments"
     ];
     if (exists(PANDA_LUA))      pOpts ~= "--lua-filter=" ~ PANDA_LUA;
     if (opt.paperSize.length)   pOpts ~= "--metadata=papersize:" ~ opt.paperSize;
@@ -223,4 +226,19 @@ string resolveSourceDateEpoch(string inputDir, bool repoWide) {
         return gitRes.output.strip;
     }
     return "0";
+}
+
+bool supportsSyntaxHighlighting(string ver) {
+    import std.conv : to;
+    import std.string : split;
+
+    auto parts = ver.split(".");
+    if (parts.length < 2) return false;
+    try {
+        int major = parts[0].to!int;
+        int minor = parts[1].to!int;
+        return major > 3 || (major == 3 && minor >= 8);
+    } catch (Exception) {
+        return false;
+    }
 }
