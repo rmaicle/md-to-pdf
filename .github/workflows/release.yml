@@ -37,8 +37,8 @@ jobs:
             texlive-fonts-extra \
             texlive-xetex
           make install-pandoc
-          ln -sf "$HOME/.local/bin/pandoc-latest" "$HOME/.local/bin/pandoc"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          cp "$HOME/.local/bin/pandoc-latest" "$HOME/.local/bin/pandoc"
+          "$HOME/.local/bin/pandoc" --version
 
       - name: Build binary, source tarball, and docs
         run: |
