@@ -136,6 +136,43 @@ make install-pandoc
 
 You can then invoke it via `mdtopdf --use-latest`.
 
+### TeX Live Packages (Debian / Ubuntu / Arch)
+
+If you install a minimal TeX Live distribution instead of `texlive-full`, ensure the following package groups are installed so `template_doc.tex` and `doc-guide` compile without missing `.sty` or font errors:
+
+* **Debian / Ubuntu:**
+  ```bash
+  sudo apt-get install -y \
+    lmodern \
+    texlive-latex-base \
+    texlive-latex-recommended \
+    texlive-latex-extra \
+    texlive-fonts-recommended \
+    texlive-fonts-extra \
+    texlive-plain-generic \
+    texlive-xetex
+  ```
+* **Arch / Manjaro:**
+  ```bash
+  sudo pacman -S --needed \
+    texlive-basic \
+    texlive-latex \
+    texlive-latexrecommended \
+    texlive-latexextra \
+    texlive-fontsrecommended \
+    texlive-fontsextra \
+    texlive-plaingeneric \
+    texlive-xetex
+  ```
+
+| Package Group | Provides (Required By) |
+| :--- | :--- |
+| `lmodern` | Latin Modern TFM fonts (`ec-lmtt10`) |
+| `texlive-fonts-extra` | Bera Mono (`beramono.sty`) and extended font sets |
+| `texlive-plain-generic` | `listofitems.sty` and generic macro helpers |
+| `texlive-latex-extra` & `texlive-latex-recommended` | Page layout, tables, code listings, and graphics packages |
+| `texlive-xetex` | Optional `xelatex` engine (`--engine xelatex`) |
+
 ## Usage
 
 Run `mdtopdf` inside a document directory containing `markdownlist.txt`:
