@@ -24,6 +24,8 @@ jobs:
           compiler: dmd-latest
 
       - name: Install Pandoc and TeX Live for docs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -34,7 +36,7 @@ jobs:
             texlive-fonts-recommended \
             texlive-fonts-extra \
             texlive-xetex
-          sudo make PREFIX=/usr/local install-pandoc
+          sudo -E make PREFIX=/usr/local install-pandoc
           sudo ln -sf /usr/local/bin/pandoc-latest /usr/local/bin/pandoc
 
       - name: Build binary, source tarball, and docs

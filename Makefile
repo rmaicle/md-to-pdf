@@ -77,11 +77,18 @@ install-pandoc:
 	@set -e; \
 	VER="$(PANDOC_VER)"; \
 	if [ -z "$$VER" ]; then \
-		VER=$$(curl -fsSL "$(PANDOC_API)" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/'); \
+		AUTH_HEADER=""; \
+		if [ -n "$$GITHUB_TOKEN" ]; then AUTH_HEADER="Authorization: Bearer $$GITHUB_TOKEN"; fi; \
+		VER=$$(curl -fsSL $${AUTH_HEADER:+-H "$$AUTH_HEADER"} "$(PANDOC_API)" 2>/dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/' || true); \
+	fi; \
+	if [ -z "$$VER" ]; then \
+		FINAL_URL=$$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$(PANDOC_REPO)/releases/latest"); \
+		VER=$${FINAL_URL##*/}; \
 	fi; \
 	if [ -z "$$VER" ]; then \
 		echo "Error: Could not determine Pandoc version." >&2; exit 1; \
 	fi; \
+
 	TMPDIR=$$(mktemp -d); \
 	trap 'rm -rf "$$TMPDIR"' EXIT; \
 	URL="$(PANDOC_REPO)/releases/download/$$VER/pandoc-$$VER-linux-amd64.tar.gz"; \
