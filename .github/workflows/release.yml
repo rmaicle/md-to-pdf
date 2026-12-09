@@ -35,6 +35,7 @@ jobs:
             texlive-latex-extra \
             texlive-fonts-recommended \
             texlive-fonts-extra \
+            texlive-plain-generic \
             texlive-xetex
           make install-pandoc
           cp "$HOME/.local/bin/pandoc-latest" "$HOME/.local/bin/pandoc"
