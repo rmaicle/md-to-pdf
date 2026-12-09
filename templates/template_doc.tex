@@ -1325,7 +1325,11 @@ $endif$
 \titlespacing*{\paragraph}{0pt}{1ex}{1ex}
 \titlespacing*{\subparagraph}{0pt}{1ex}{1ex}
 
-\setsecnumdepth{subparagraph}
+$if(secnumdepth)$
+    \setcounter{secnumdepth}{$secnumdepth$}
+$else$
+    \setsecnumdepth{subparagraph}
+$endif$
 
 
 

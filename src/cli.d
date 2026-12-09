@@ -34,13 +34,14 @@ void echoDebug(bool enabled, string label, string info = "") {
 }
 
 struct Options {
-    string paperSize       = "a4";
+    string paperSize       = "";
     string fontSize        = "10";
     string markdownFile    = "markdownlist.txt";
     string imageFile       = "imagelist.txt";
     string templateFile    = "template_doc.tex";
     string pdfEngine       = "pdflatex";
-    string tocDepth        = "2";
+    string tocDepth        = "";
+    string secNumDepth     = "";
     string outputDir       = "";
     string outputFile      = "";
     string targetDocArg    = "";
@@ -64,6 +65,7 @@ struct Options {
     bool repoEpoch         = false;
     bool reproducibleFinal = false;
     bool showFrame         = false;
+    bool toc               = false;
     bool useLatest         = false;
     bool versionWanted     = false;
 }
@@ -97,16 +99,18 @@ Options parseCliOptions(ref string[] args) {
         "no-images",       "Skip LaTeX image generation", &opt.noImages,
         "no-lof",          "Exclude List of Figures", &opt.noLof,
         "no-lot",          "Exclude List of Tables", &opt.noLot,
-        "no-toc",          "Exclude Table of Contents", &opt.noToc,
+        "no-toc",          "Disable table of contents (overrides YAML)", &opt.noToc,
         "od",              "Output directory; default: <project.root>/build/doc or current dir", &opt.outputDir,
         "of",              "Output filename (without extension)", &opt.outputFile,
         "output-in-place", "Output build files directly in the input directory", &opt.outputInPlace,
         "paper",           "Paper size alias", &paperAlias,
-        "paper-size",      "Paper size (a4, a5, b5, letter); default: a4", &opt.paperSize,
+        "paper-size",      "Paper size (a4, a5, b5, letter); default: YAML or letter", &opt.paperSize,
         "repo-epoch",      "Use repo-wide HEAD commit timestamp instead of doc folder for --final", &opt.repoEpoch,
+        "secnumdepth",     "Section numbering depth (0-5); default: YAML or 5", &opt.secNumDepth,
         "show-frame",      "Render page layout margin frames", &opt.showFrame,
         "template",        "LaTeX template file; default: template_doc.tex", &opt.templateFile,
-        "toc-depth",       "Table of contents depth; default: 2", &opt.tocDepth,
+        "toc",             "Include table of contents (overrides YAML)", &opt.toc,
+        "toc-depth",       "Table of contents depth; default: YAML or 1", &opt.tocDepth,
         "use-latest",      "Use 'pandoc-latest' if available", &opt.useLatest,
         "version",         "Display version information and exit", &opt.versionWanted,
     );
@@ -149,6 +153,22 @@ Options parseCliOptions(ref string[] args) {
         throw new Exception("Cannot specify both --draft and --final.");
     }
 
+    if (opt.toc && opt.noToc) {
+        throw new Exception("Cannot specify both --toc and --no-toc.");
+    }
+
+    if (opt.secNumDepth.length > 0) {
+        import std.conv : ConvException, to;
+        try {
+            int depth = opt.secNumDepth.to!int;
+            if (depth < 0 || depth > 5) {
+                throw new Exception("Section numbering depth must be between 0 and 5.");
+            }
+        } catch (ConvException) {
+            throw new Exception("Invalid --secnumdepth value '" ~ opt.secNumDepth ~ "'. Expected an integer between 0 and 5.");
+        }
+    }
+
     if (paperAlias.length > 0) opt.paperSize = paperAlias;
 
     opt.pdfEngine = opt.pdfEngine.toLower;
@@ -160,10 +180,14 @@ Options parseCliOptions(ref string[] args) {
         throw new Exception("Unrecognized font size: " ~ opt.fontSize);
     }
 
-    opt.paperSize = opt.paperSize.toLower;
-    if (opt.paperSize == "usletter") opt.paperSize = "letter";
-    if (!VALID_PAPERS.canFind(opt.paperSize)) {
-        throw new Exception("Unrecognized paper size: " ~ opt.paperSize);
+    if (opt.paperSize.length > 0) {
+        opt.paperSize = opt.paperSize.toLower;
+        if (opt.paperSize == "usletter") {
+            opt.paperSize = "letter";
+        }
+        if (!VALID_PAPERS.canFind(opt.paperSize)) {
+            throw new Exception("Unrecognized paper size: " ~ opt.paperSize);
+        }
     }
 
     if (args.length == 2) {

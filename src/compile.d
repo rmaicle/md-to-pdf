@@ -84,18 +84,29 @@ void runBuildPipeline(
         "--number-sections",
         "--metadata=fontsize:" ~ opt.fontSize,
         "--variable=graphics-path:" ~ inputDir,
-        "--metadata=toc-depth:" ~ opt.tocDepth,
         supportsSyntaxHighlighting(pandocVer)
             ? "--syntax-highlighting=idiomatic"
             : "--highlight-style=pygments"
     ];
     if (exists(PANDA_LUA))      pOpts ~= "--lua-filter=" ~ PANDA_LUA;
-    if (opt.paperSize.length)   pOpts ~= "--metadata=papersize:" ~ opt.paperSize;
+    if (opt.paperSize.length) {
+        pOpts ~= "--metadata=papersize:" ~ opt.paperSize;
+    }
+    if (opt.noToc) {
+        pOpts ~= "--metadata=toc:false";
+    } else if (opt.toc) {
+        pOpts ~= "--toc";
+    }
+    if (opt.tocDepth.length > 0) {
+        pOpts ~= "--metadata=toc-depth:" ~ opt.tocDepth;
+    }
+    if (opt.secNumDepth.length > 0) {
+        pOpts ~= "--metadata=secnumdepth:" ~ opt.secNumDepth;
+    }
     if (opt.draft)              pOpts ~= "--metadata=is_draft=true";
     if (opt.manuscript)         pOpts ~= "--metadata=is_ms=true";
     if (opt.showFrame)          pOpts ~= "--metadata=show_frame=true";
     if (!opt.noCopyright)       pOpts ~= "--metadata=with_copyright:true";
-    if (!opt.noToc)             pOpts ~= "--table-of-contents";
     if (!opt.noLof)             pOpts ~= "--metadata=with_lof:true";
     if (!opt.noLot)             pOpts ~= "--metadata=with_lot:true";
 
