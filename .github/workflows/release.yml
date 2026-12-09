@@ -36,8 +36,9 @@ jobs:
             texlive-fonts-recommended \
             texlive-fonts-extra \
             texlive-xetex
-          sudo -E make PREFIX=/usr/local install-pandoc
-          sudo ln -sf /usr/local/bin/pandoc-latest /usr/local/bin/pandoc
+          make install-pandoc
+          ln -sf "$HOME/.local/bin/pandoc-latest" "$HOME/.local/bin/pandoc"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Build binary, source tarball, and docs
         run: |
