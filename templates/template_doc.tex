@@ -1045,9 +1045,13 @@ $endif$
 % No indention after section but indent after first paragraph
 % https://tex.stackexchange.com/questions/39227
 % \setlength{\parindent}{0em}
-
-% Vertical spacing between paragraphs
-% \setlength{\parskip}{0.0em}
+$if(indent)$
+    % Keep memoir's default paragraph indentation and zero parskip
+$else$
+    \setlength{\parindent}{0pt}
+    % Vertical spacing between paragraphs
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}
+$endif$
 
 % Prevent overfull lines
 % https://tex.stackexchange.com/questions/241343/
