@@ -33,9 +33,8 @@ jobs:
             texlive-latex-extra \
             texlive-fonts-recommended \
             texlive-xetex
-          PANDOC_VER=$(curl -fsSL https://github.com | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
-          curl -fsSL "https://github.com{PANDOC_VER}/pandoc-${PANDOC_VER}-1-amd64.deb" -o /tmp/pandoc.deb
-          sudo dpkg -i /tmp/pandoc.deb
+          sudo make PREFIX=/usr/local install-pandoc
+          sudo ln -sf /usr/local/bin/pandoc-latest /usr/local/bin/pandoc
 
       - name: Build binary, source tarball, and docs
         run: |
