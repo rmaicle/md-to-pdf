@@ -487,13 +487,19 @@ $endif$
 % ====================
 
 % For customizing list environments enumerate, itemize and
-% descriptio listsn
+% description listsn
 \usepackage{enumitem}
 
 % Make lists use less vertical space between items by using 0 topsep.
-% Default indentation is 7pt.
-\setlist[itemize]{topsep=0ex,left=7pt}
-\setlist[enumerate]{topsep=0ex,left=7pt}
+% Indent to match \parindent when indent: true.
+$if(indent)$
+    \setlist[itemize]{topsep=0ex, leftmargin=*, labelindent=\parindent}
+    \setlist[enumerate]{topsep=0ex, leftmargin=*, labelindent=\parindent}
+$else$
+    \setlist[itemize]{topsep=0ex, leftmargin=*}
+    \setlist[enumerate]{topsep=0ex, leftmargin=*}
+$endif$
+
 % Put the definitions onto the next line
 % https://tex.stackexchange.com/questions/35481/
 \setlist[description]{
