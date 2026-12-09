@@ -47,7 +47,7 @@ $(BIN): $(SRCS) $(VERFILE)
 install: $(BIN)
 	install -Dm755 $(BIN) $(BINDIR)/$(TARGET)
 	@for tpl in $(TEMPLATES); do \
-		install -Dm644 "$$tpl" "$(SHAREDIR)/$$(basename "$$tpl")"; \
+		install -v -Dm644 "$$tpl" "$(SHAREDIR)/$$(basename "$$tpl")"; \
 	done
 
 uninstall:
