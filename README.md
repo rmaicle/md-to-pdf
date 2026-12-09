@@ -305,45 +305,62 @@ nodes inside shaded containers with curved or dashed routing paths (and
 optional `convert={density=600,outext=.png}` for raster output):
 
 ```latex
-\documentclass[convert={density=600,outext=.png}]{standalone}
+\documentclass[border=4pt]{standalone}
 \usepackage{tikz}
-\usetikzlibrary{shapes, arrows}
+\usetikzlibrary{shapes,arrows,arrows.meta}
+\usepackage[T1]{fontenc}\usepackage{helvet}\renewcommand{\familydefault}{\sfdefault}
+
+% http://www.texample.net/tikz/examples/inertial-navigation-system/
 
 \begin{document}
 
+% We need layers to draw the block diagram
 \pgfdeclarelayer{background}
 \pgfdeclarelayer{foreground}
 \pgfsetlayers{background,main,foreground}
 
 \tikzstyle{block} = [rectangle, draw, fill=blue!10, text width=7.5em,
     text centered, rounded corners, minimum height=2em]
-\tikzstyle{file}  = [rectangle, draw, text width=7em,
+\tikzstyle{file} = [rectangle, draw, text width=7em,
     text centered, minimum height=1.5em]
-\tikzstyle{line}  = [draw, semithick, color=black, -latex']
+\tikzstyle{line} = [draw, semithick, color=black, -latex']
+\tikzstyle{cloud} = [draw, ellipse,fill=red!20, node distance=2.5cm,
+    minimum height=2em]
 
-\begin{tikzpicture}[scale=2, node distance=2cm, auto]
-    % Process and file nodes
-    \node [block] (pdflatex) {pdflatex};
-    \node [file, right of=pdflatex, node distance=4.5cm, yshift=0.4cm]  (texfiles)   {tex};
-    \node [file, right of=pdflatex, node distance=4.5cm, yshift=-0.4cm] (imagefiles) {image};
-    \node [block, below of=pdflatex, node distance=2cm] (pandoc) {pandoc};
-    \node [file, right of=pandoc, node distance=4.5cm] (templatefile) {template};
-    \node [file, below of=pandoc, node distance=2cm]   (pdffile)      {pdf file};
+\begin{tikzpicture}[scale=2, node distance=2cm, auto, font=\small]
+    % Place nodes
+    \node [block] (pandoc) {pandoc};
+    \node [file, right of=pandoc, node distance=4.5cm, yshift=0.0cm] (markdown) {markdown};
+    \node [file, left of=pandoc, node distance=4.5cm, yshift=0.0cm] (template) {template};
+    \node [block, below of=markdown, node distance=1.5cm] (pp) {preprocessor};
+    \node [file, below of=template, node distance=1.5cm, yshift=0.0cm] (tex) {tex};
+    \node [file, below of=tex, node distance=1.5cm, yshift=0.0cm] (tex-image) {tex-image};
+    \node [block, below of=pandoc, node distance=3cm] (latex) {latex};
+    \node [file, right of=latex, node distance=4.5cm, yshift=-0.0cm] (image) {image};
+    \node [file, below of=latex, node distance=2cm] (pdf) {pdf};
 
-    % Edges
-    \path [line] (pdflatex) -- (pandoc);
-    \path (texfiles)     edge[bend right=8, ->, dashed, semithick, -latex'] (pdflatex);
-    \path (pdflatex)     edge[bend right=8, ->, dashed, semithick, -latex'] (imagefiles);
-    \path (templatefile) edge[bend left=8,  ->, dashed, semithick, -latex'] (pandoc);
-    \path [line, dashed] (pandoc) -- node [right, yshift=-0.3cm] {output} (pdffile);
+    % Draw edges
+    \path (pandoc) edge[-{Latex}, dashed, semithick] (latex);
+    \path (tex-image) edge[bend right=0, -{Latex}, solid, semithick] node {} (latex);
+    \path (template) edge[bend right=0, -{Latex}, solid, semithick] node {} (pandoc);
+    \path (markdown) edge[bend left=0, -{Latex}, solid, semithick] node {} (pandoc);
+    \path (pp) edge[bend left=15, {Latex}-{Latex}, semithick] node {} (pandoc);
+    \path (pandoc) edge[bend left=15, -{Latex}, dashed, semithick] node {} (tex);
+    \path (tex) edge[bend left=15, -{Latex}, dashed, semithick] node {} (latex);
+    \path (image) edge[bend left=0, -{Latex}, solid, semithick] node {} (latex);
+    \path (latex) edge[bend right=30, -{Latex}, dashed, semithick] node {} (image);
+    \path (latex) edge[-{Latex}, solid, semithick] (pdf);
 
-    \path (pdflatex.north)+(0.0,0.3) node {mdtopdf};
+    % Draw boundary box
+    \path (pandoc.north)+(0.0,0.3) node (buildscript) {build script};
 
-    % Shaded background container
+    % Now it's time to draw the colored IMU and INS rectangles.
+    % To draw them behind the blocks we use pgf layers. This way we
+    % can use the above block coordinates to place the backgrounds
     \begin{pgfonlayer}{background}
-        \path (pdflatex.north west)+(-0.3,0.5) node (a) {};
-        \path (pandoc.south east)+(0.3,-0.3)  node (b) {};
-        \path[fill=yellow!20, rounded corners, draw=black!50, dashed]
+        \path (pandoc.north west)+(-0.3,0.5) node (a) {};
+        \path (latex.south east)+(0.3,-0.3) node (b) {};
+        \path[fill=yellow!20,rounded corners, draw=black!50, dashed]
             (a) rectangle (b);
     \end{pgfonlayer}
 \end{tikzpicture}
