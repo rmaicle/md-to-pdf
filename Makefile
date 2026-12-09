@@ -26,9 +26,11 @@ TPLDIR    := templates
 TEMPLATES := $(wildcard $(TPLDIR)/*.tex)
 
 VERSION   = $(shell [ -f .version ] && cat .version || git describe --tags --always --dirty 2>/dev/null || echo "0.1.0-dev")
-DISTNAME  = $(TARGET)-$(strip $(VERSION))
+DISTDIR  := build/dist
+DISTNAME := $(TARGET)-$(strip $(VERSION))
 
-.PHONY: all install uninstall clean install-pandoc uninstall-pandoc docs force-version dist
+
+.PHONY: all install uninstall clean install-pandoc uninstall-pandoc docs force-version dist release retag
 
 all: $(BIN)
 
@@ -67,6 +69,16 @@ dist:
 	rm -rf build/$(DISTNAME)
 	@echo "Created build/$(DISTNAME).tar.gz"
 
+dist: docs
+	@test -n "$(strip $(VERSION))" || { echo "Error: VERSION is empty" >&2; exit 1; }
+	@mkdir -p $(DISTDIR)/$(DISTNAME)
+	cp -r Makefile README.md src templates docs $(DISTDIR)/$(DISTNAME)/
+	printf '%s\n' "$(strip $(VERSION))" > $(DISTDIR)/$(DISTNAME)/.version
+	tar -czf $(DISTDIR)/$(DISTNAME).tar.gz -C $(DISTDIR) $(DISTNAME)
+	rm -rf $(DISTDIR)/$(DISTNAME)
+	cp build/doc/doc-guide.pdf $(DISTDIR)/doc-guide.pdf
+	@echo "Release artifacts ready in $(DISTDIR)/"
+
 install-pandoc:
 	@set -e; \
 	VER="$(PANDOC_VER)"; \
@@ -89,3 +101,13 @@ install-pandoc:
 uninstall-pandoc:
 	rm -f $(BINDIR)/pandoc-latest
 	rm -f $(MANDIR)/pandoc.1.gz
+
+release:
+	@test -n "$(VER)" || { echo "Usage: make release VER=v0.1.0" >&2; exit 1; }
+	@echo "$(VER)" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+' || { echo "Error: VER must start with 'v' (e.g., v0.1.0)" >&2; exit 1; }
+	@test -z "$$(git status --porcelain)" || { echo "Error: Working tree has uncommitted changes. Commit or stash them first." >&2; exit 1; }
+	@git rev-parse "$(VER)" >/dev/null 2>&1 && { echo "Error: Tag $(VER) already exists." >&2; exit 1; } || true
+	@$(MAKE) clean
+	git tag -a "$(VER)" -m "Release $(VER)"
+	git push origin HEAD --tags
+	@echo "Tagged and pushed $(VER). Check GitHub Actions for release progress."
