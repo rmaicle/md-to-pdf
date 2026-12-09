@@ -32,6 +32,7 @@ jobs:
             texlive-latex-recommended \
             texlive-latex-extra \
             texlive-fonts-recommended \
+            texlive-fonts-extra \
             texlive-xetex
           sudo make PREFIX=/usr/local install-pandoc
           sudo ln -sf /usr/local/bin/pandoc-latest /usr/local/bin/pandoc
