@@ -32,10 +32,8 @@
 
 
 classoption:
-    # - titlepage
     - oneside
     - openright
-# documentclass:
 papersizex: a4
 papersizexx: letter
 papersize: a5
@@ -61,31 +59,27 @@ toc: true
 toc-depth: 3
 secnumdepth: 5
 indent: true
-# mainfont:
-# sansfont:
-# monofont:
-# mathfont:
 listings: true
 listingsoption:
     - "escapeinside={(*}{*)}"
 
-title: Creating PDF Documents from Markdown
-shorttitle: Creating PDF from Markdown
+title: Markdown to PDF
+shorttitle: Markdown to PDF
 subtitle: Document Creation Guide
-client: Codespheare, Inc.
-# doctype: Project Proposal/Project Guide, etc.
+# client: Codespheare, Inc.
 doctype: Project Guide
 author_headingx:
 author:
-  name: John Doe
-  companyx: Company
-  email: johndoe@gmail.com
+  name: Ricardo Maicle
+  # company: Company
+  # email:
 version: Version 0.1.0
-date: January 2019
+date: December 2026
 abstract:
 subject:
 description:
-distribution: |
+distribution: Public Release
+distribution-0: |
     | Work in Progress.
     | Distribution is authorized to anyone interested with the
         knowledge that the copy or reproduction they have received
@@ -99,7 +93,7 @@ distribution-2: |
     | No copies or reproduction in whole or in part may be shared outside the company.
     |
 distribution-3: This document is uncontrolled when printed.
-copyright: Copyright \textcopyright\space 2019 by John Doe
+copyright: Copyright \textcopyright\space 2019 by Ricardo Maicle
 cc_license_image: true
 license: CC BY-NC-SA 4.0
 
@@ -122,7 +116,7 @@ license_attribution: >
 license_translations: >
     If you create a translation of this work, please add the
     following disclaimer along with the attribution: This translation
-    was not created by John Doe. The original authors shall not be
+    was not created by Ricardo Maicle. The original authors shall not be
     liable for any content or error in this translation.
 
 license_adaptations: >
