@@ -6,16 +6,33 @@ import std.file : copy, dirEntries, exists, isDir, mkdirRecurse, remove,
                   rmdirRecurse, SpanMode, timeLastModified;
 import std.parallelism : parallel;
 import std.path : absolutePath, baseName, buildNormalizedPath, buildPath,
-                  dirName, expandTilde, stripExtension;
-import std.process : Config, execute;
+                  dirName, expandTilde, pathSplitter, stripExtension;
+import std.process : Config, environment, execute;
+
 import std.stdio : File, writefln;
 import std.string : indexOf, strip;
 
 import cli : echoDebug, echoWarn;
 
 string findExecutable(string name) {
-    auto res = execute(["which", name]);
-    return res.status == 0 ? res.output.strip : "";
+    import std.file : isFile;
+    import std.string : split;
+
+    string[] searchDirs;
+    string pathEnv = environment.get("PATH", "");
+    if (pathEnv.length > 0) {
+        searchDirs ~= pathEnv.split(":");
+    }
+    searchDirs ~= [expandTilde("~/.local/bin"), "/usr/local/bin"];
+
+    foreach (dir; searchDirs) {
+        if (dir.length == 0) continue;
+        string candidate = buildPath(dir, name);
+        if (exists(candidate) && isFile(candidate)) {
+            return candidate.absolutePath.buildNormalizedPath;
+        }
+    }
+    return "";
 }
 
 string findProjectRoot(string startDir) {
