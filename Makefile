@@ -26,7 +26,6 @@ TPLDIR    := templates
 TEMPLATES := $(wildcard $(TPLDIR)/*.tex)
 
 PANDOC_REPO := https://github.com/jgm/pandoc
-PANDOC_API  := https://api.github.com/repos/jgm/pandoc/releases/latest
 
 VERSION   = $(shell [ -f .version ] && cat .version || git describe --tags --always --dirty 2>/dev/null || echo "0.1.0-dev")
 DISTDIR  := build/dist
