@@ -34,9 +34,7 @@
 classoption:
     - oneside
     - openright
-papersizex: a4
-papersizexx: letter
-papersize: a5
+papersize: a4
 # Geometry may be set here or in the tex template document.
 # Setting the geometry in the tex template document allows for
 # different templates to be used for creating different sized
