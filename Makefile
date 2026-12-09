@@ -102,3 +102,12 @@ release:
 	git tag -a "$(VER)" -m "Release $(VER)"
 	git push origin HEAD --tags
 	@echo "Tagged and pushed $(VER). Check GitHub Actions for release progress."
+
+retag:
+	@test -n "$(VER)" || { echo "Usage: make retag VER=v0.1.0" >&2; exit 1; }
+	@test -z "$$(git status --porcelain)" || { echo "Error: Working tree has uncommitted changes. Commit them first." >&2; exit 1; }
+	-git tag -d "$(VER)"
+	-git push origin ":refs/tags/$(VER)"
+	git tag -a "$(VER)" -m "Release $(VER)"
+	git push origin HEAD --tags
+	@echo "Re-tagged and pushed $(VER)."
