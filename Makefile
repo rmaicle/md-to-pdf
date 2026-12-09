@@ -60,15 +60,6 @@ clean:
 docs: $(BIN)
 	./$(BIN) --template $(TPLDIR)/template_doc.tex --od build/doc docs/doc-guide
 
-dist:
-	@test -n "$(strip $(VERSION))" || { echo "Error: VERSION is empty" >&2; exit 1; }
-	@mkdir -p build/$(DISTNAME)
-	cp -r Makefile README.md src templates docs build/$(DISTNAME)/
-	printf '%s\n' "$(strip $(VERSION))" > build/$(DISTNAME)/.version
-	tar -czf build/$(DISTNAME).tar.gz -C build $(DISTNAME)
-	rm -rf build/$(DISTNAME)
-	@echo "Created build/$(DISTNAME).tar.gz"
-
 dist: docs
 	@test -n "$(strip $(VERSION))" || { echo "Error: VERSION is empty" >&2; exit 1; }
 	@mkdir -p $(DISTDIR)/$(DISTNAME)
