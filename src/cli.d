@@ -110,7 +110,7 @@ Options parseCliOptions(ref string[] args) {
         "paper",           "Paper size alias", &paperAlias,
         "paper-size",      "Paper size (a4, a5, b5, letter); default: YAML or letter", &opt.paperSize,
         "repo-epoch",      "Use repo-wide HEAD commit timestamp instead of doc folder for --final", &opt.repoEpoch,
-        "secnumdepth",     "Section numbering depth (0-5); default: YAML or 5", &opt.secNumDepth,
+        "section-depth",   "Section numbering depth (0-5); default: YAML or 5", &opt.secNumDepth,
         "show-frame",      "Render page layout margin frames", &opt.showFrame,
         "template",        "LaTeX template file; default: template_doc.tex", &opt.templateFile,
         "toc",             "Include table of contents (overrides YAML)", &opt.toc,
