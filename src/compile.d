@@ -103,6 +103,11 @@ void runBuildPipeline(
     if (opt.secNumDepth.length > 0) {
         pOpts ~= "--metadata=secnumdepth:" ~ opt.secNumDepth;
     }
+    if (opt.noIndent) {
+        pOpts ~= "--metadata=indent:false";
+    } else if (opt.indent) {
+        pOpts ~= "--metadata=indent:true";
+    }
     if (opt.draft)              pOpts ~= "--metadata=is_draft=true";
     if (opt.manuscript)         pOpts ~= "--metadata=is_ms=true";
     if (opt.showFrame)          pOpts ~= "--metadata=show_frame=true";

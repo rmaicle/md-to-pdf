@@ -50,6 +50,7 @@ struct Options {
     bool debugMode         = false;
     bool draft             = false;
     bool helpWanted        = false;
+    bool indent            = false;
     bool latexOnlyOutput   = false;
     bool latexOutput       = false;
     bool listTemplates     = false;
@@ -58,6 +59,7 @@ struct Options {
     bool noCopyright       = false;
     bool noFrontmatter     = false;
     bool noImages          = false;
+    bool noIndent          = false;
     bool noLof             = false;
     bool noLot             = false;
     bool noToc             = false;
@@ -88,6 +90,7 @@ Options parseCliOptions(ref string[] args) {
         "final",           "Compile reproducible release build using SOURCE_DATE_EPOCH", &opt.reproducibleFinal,
         "font-size",       "Base font size (6..12); default: 10", &opt.fontSize,
         "image",           "Image list file; default: imagelist.txt", &opt.imageFile,
+        "indent",          "Enable paragraph indentation (overrides YAML)", &opt.indent,
         "latex",           "Output intermediate .tex file alongside PDF", &opt.latexOutput,
         "latex-only",      "Output .tex file only and skip PDF generation", &opt.latexOnlyOutput,
         "list-templates",  "List available LaTeX templates and exit", &opt.listTemplates,
@@ -97,6 +100,7 @@ Options parseCliOptions(ref string[] args) {
         "no-copyright",    "Exclude copyright block", &opt.noCopyright,
         "no-frontmatter",  "Exclude frontmatter files", &opt.noFrontmatter,
         "no-images",       "Skip LaTeX image generation", &opt.noImages,
+        "no-indent",       "Disable paragraph indentation; use vertical spacing (overrides YAML)", &opt.noIndent,
         "no-lof",          "Exclude List of Figures", &opt.noLof,
         "no-lot",          "Exclude List of Tables", &opt.noLot,
         "no-toc",          "Disable table of contents (overrides YAML)", &opt.noToc,
@@ -167,6 +171,10 @@ Options parseCliOptions(ref string[] args) {
         } catch (ConvException) {
             throw new Exception("Invalid --secnumdepth value '" ~ opt.secNumDepth ~ "'. Expected an integer between 0 and 5.");
         }
+    }
+
+    if (opt.indent && opt.noIndent) {
+        throw new Exception("Cannot specify both --indent and --no-indent.");
     }
 
     if (paperAlias.length > 0) opt.paperSize = paperAlias;
